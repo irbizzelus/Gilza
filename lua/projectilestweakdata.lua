@@ -1,7 +1,4 @@
--- swap high velocity grenade indexes so that we dont send incorrect ones to a vanilla host, making us throw hand grenades from the launcher
--- while hosting index is only used to tell clients what projectile was fired while the actual id is used for velocity calculations, and explosion is also host controlled
--- the only desync with vanilla players is that the projectile itself from client's POV might(?) have standard velocity and would land before the explosion, but it prob wouldn't be that eye catchy
--- the way vanilla proj sync is setup is almost perfect for this HV implementation ngl
+-- swap high velocity grenade indexes so that we dont send incorrect ones to a vanilla host, making us throw m67 hand grenades from the launcher
 Hooks:OverrideFunction(BlackMarketTweakData, "get_index_from_projectile_id", function (self, projectile_id)
 	
 	local Gilza_projectiles = {
@@ -14,20 +11,8 @@ Hooks:OverrideFunction(BlackMarketTweakData, "get_index_from_projectile_id", fun
 	}
 	
 	if Gilza_projectiles[projectile_id] then
-		if Network:is_server() or (Network:is_client() and not Gilza.peers_with_mod[1].has_Gilza) then
+		if Network:is_client() and not Gilza.peers_with_mod[1].has_Gilza then
 			projectile_id = Gilza_projectiles[projectile_id]
-		else
-			local Gilza_projectile_indexes = {
-				launcher_velocity = 127,
-				launcher_velocity_china = 126,
-				launcher_velocity_m32 = 125,
-				launcher_velocity_slap = 124,
-				underbarrel_velocity_frag = 123,
-				underbarrel_velocity_frag_groza = 122
-			}
-			if Gilza_projectile_indexes[projectile_id] then
-				return Gilza_projectile_indexes[projectile_id]
-			end
 		end
 	end
 	
