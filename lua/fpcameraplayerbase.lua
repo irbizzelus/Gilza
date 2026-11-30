@@ -211,3 +211,18 @@ function FPCameraPlayerBase:set_standard_bipod_limits(spin, pitch, lean)
 		}
 	end
 end
+
+-- Hooks:PostHook(FPCameraPlayerBase, "_update_stance", "Gilza_FPCameraPlayerBase__update_stance_post", function(self, t, dt)
+	-- if managers.player:player_unit():movement()._current_state_name == "bipod" then
+		-- local bipod_state = managers.player:player_unit():movement()._current_state
+		-- if bipod_state._ads_zoom.wanted_fov == self._fov.fov and not self._fov.transition then
+			-- if bipod_state._ads_zoom.requested_sight_change then
+				-- bipod_state._ads_zoom.requested_sight_change = false
+			-- end
+			-- if bipod_state._ads_zoom.requested_ads_change then
+				-- bipod_state._ads_zoom.requested_ads_change = false
+				-- bipod_state._ads_zoom.is_scope_fov_active = not bipod_state._ads_zoom.is_scope_fov_active
+			-- end
+		-- end
+	-- end
+-- end)

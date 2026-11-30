@@ -41,6 +41,7 @@ Hooks:OverrideFunction(WeaponLionGadget1, "check_state", function (self, request
 			local curr_state = managers.player:player_unit():movement():current_state()
 			if curr_state:in_steelsight() then
 				curr_state:_end_action_steelsight(t)
+				managers.player._pre_bipod_ads_stance = true
 			end
 			
 			self._previous_state = managers.player:current_state()

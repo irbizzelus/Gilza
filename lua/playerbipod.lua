@@ -99,6 +99,8 @@ end)
 -- adds bipod skill and adjusts new values
 Hooks:OverrideFunction(PlayerBipod, "exit", function (self, state_data, new_state_name)
 	
+	managers.player._pre_bipod_ads_stance = nil
+	
 	if self._state_data.in_steelsight then
 		self:_end_action_steelsight(t)
 	end
@@ -148,7 +150,7 @@ Hooks:OverrideFunction(PlayerBipod, "exit", function (self, state_data, new_stat
 	return exit_data
 end)
 
-Hooks:OverrideFunction(PlayerBipod, "get_zoom_fov", function (self, stance_data)
+Hooks:OverrideFunction(PlayerBipod, "get_zoom_fov", function (self, stance_data, wants_non_ADS_zoom)
 	local fov = stance_data and stance_data.FOV or 50
 	local fov_multiplier = self._setting_fov_multiplier
 
@@ -159,7 +161,7 @@ Hooks:OverrideFunction(PlayerBipod, "get_zoom_fov", function (self, stance_data)
 		extra_zoom = 1 -- while scopes get default increases
 	end
 
-	if self._state_data.in_steelsight then
+	if self._state_data.in_steelsight and not wants_non_ADS_zoom then
 		fov = self._equipped_unit:base():zoom()
 		fov_multiplier = (1 + (fov_multiplier - 1) / 2) * extra_zoom
 	end
@@ -184,8 +186,62 @@ Hooks:OverrideFunction(PlayerBipod, "_check_action_steelsight", function (self, 
 	end
 	
 	if cur_state == "bipod" and not self._state_data.in_steelsight and not self._exiting_bipod_state then
+		self._ads_zoom = {
+			wanted_fov = 69,
+			is_scope_fov_active = false
+		}
 		self:_start_action_steelsight(t)
 	end
+	
+	-- ADS zoom controls
+	local should_adjust_zoom = false
+	if managers.player._pre_bipod_ads_stance then
+		managers.player._pre_bipod_ads_stance = nil
+		should_adjust_zoom = true
+		self._steelsight_wanted = true
+	end
+	
+	if input then
+		if self._setting_hold_to_steelsight then
+			if input.btn_steelsight_release then
+				should_adjust_zoom = true
+				self._steelsight_wanted = false
+			elseif input.btn_steelsight_press then
+				should_adjust_zoom = true
+				self._steelsight_wanted = true
+			elseif input.btn_steelsight_state then
+				self._steelsight_wanted = true
+			end
+		else
+			if input.btn_steelsight_press then
+				should_adjust_zoom = true
+			end
+		end
+	end
+	
+	if cur_state == "bipod" and self._state_data.in_steelsight and not self._exiting_bipod_state then
+		if should_adjust_zoom then
+			local stances = tweak_data.player.stances[self._equipped_unit:base():get_stance_id() or nil] or tweak_data.player.stances.default
+			local head_duration = tweak_data.player.TRANSITION_DURATION
+			local head_duration_multiplier = 1
+			local duration = head_duration + (self._equipped_unit:base():transition_duration() or 0)
+			local duration_multiplier = self._state_data.in_steelsight and 1 / self._equipped_unit:base():enter_steelsight_speed_multiplier() or 1
+			
+			local new_fov = self:get_zoom_fov(stances.steelsight) + 0
+			if not self._ads_zoom.is_scope_fov_active then
+				self._ads_zoom.is_scope_fov_active = true
+				new_fov = self:get_zoom_fov(stances.standard,true) + 0
+			else
+				self._ads_zoom.is_scope_fov_active = false
+			end
+			self._ads_zoom.wanted_fov = new_fov
+			
+			self._camera_unit:base():clbk_stance_entered(nil, nil, nil, new_fov, nil, nil, duration_multiplier, duration, head_duration_multiplier, head_duration)
+			managers.menu:set_mouse_sensitivity(self._ads_zoom.is_scope_fov_active)
+			
+		end
+	end
+	
 end)
 
 Hooks:OverrideFunction(PlayerBipod, "_update_movement", function (self, t, dt)
