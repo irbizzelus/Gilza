@@ -728,8 +728,8 @@ Hooks:Add('LocalizationManagerPostInit', 'Gilza_localizations', function(loc)
 					bm_wpn_fps_upg_100_smg_ap_kit = "9x19mm Pst gzh",
 					-- GL section
 					bm_wp_upg_a_grenade_launcher_velocity = "High Velocity Round",
-					bm_wp_upg_a_grenade_launcher_velocity_desc = "Fragmentation grenade with tripled projectile velocity. Reduces ammo pick up by 20%.\n\nNote: only works if you are the lobby host, or if lobby host also has Gilza installed. Otherwise acts like a normal grenade with standard ammo pick up.",
-					bm_wp_upg_a_underbarrel_velocity_frag_desc = "Fragmentation round with tripled projectile velocity. Max damage: 1300. Reduces underbarrel ammo pick up by 20%.\n\nNote: only works if you are the lobby host, or if lobby host also has Gilza installed. Otherwise acts like a normal frag round with standard ammo pick up.",
+					bm_wp_upg_a_grenade_launcher_velocity_desc = "Fragmentation grenade with 5x projectile velocity. Reduces ammo pick up by 25%.\n\nNote: only works if you are the lobby host, or if lobby host also has Gilza installed. Otherwise acts like a normal grenade with standard ammo pick up.",
+					bm_wp_upg_a_underbarrel_velocity_frag_desc = "Fragmentation round with 5x projectile velocity. Damage is equal to normal rounds - 1300. Reduces underbarrel ammo pick up by 25%.\n\nNote: only works if you are the lobby host, or if lobby host also has Gilza installed. Otherwise acts like a normal frag round with standard ammo pick up.",
 					bm_menu_mag_limiter = "Mag Limiter",
 					bm_menu_mag_limiter_plural = "Mag Limiters",
 					bm_wp_wpn_fps_gre_ms3gl_ml_double_round = "2 round limit",
@@ -1638,8 +1638,8 @@ Hooks:Add('LocalizationManagerPostInit', 'Gilza_localizations', function(loc)
 					bm_wpn_fps_upg_100_smg_ap_kit = "9x19мм Пст гж",
 					-- GL section
 					bm_wp_upg_a_grenade_launcher_velocity = "Высокоскоростной снаряд",
-					bm_wp_upg_a_grenade_launcher_velocity_desc = "Разрывная граната с утроенной скоростью полета снаряда. Подбор боеприпасов уменьшен на 20%.\n\nПометка: работает только если вы лидер лобби, или если у лидера лобби также установленна Gilza. В противном случае будет работать как обычная граната со стандартным подбором боеприпасов.",
-					bm_wp_upg_a_underbarrel_velocity_frag_desc = "Разрывная граната с утроенной скоростью полета снаряда. Максимальный урон: 1300. Подбор боеприпасов для подствольного гранатомета уменьшен на 20%.\n\nПометка: работает только если вы лидер лобби, или если у лидера лобби также установленна Gilza. В противном случае будет работать как обычная граната со стандартным подбором боеприпасов.",
+					bm_wp_upg_a_grenade_launcher_velocity_desc = "Разрывная граната с 5x скоростью полета снаряда. Подбор боеприпасов уменьшен на 25%.\n\nПометка: работает только если вы лидер лобби, или если у лидера лобби также установленна Gilza. В противном случае будет работать как обычная граната со стандартным подбором боеприпасов.",
+					bm_wp_upg_a_underbarrel_velocity_frag_desc = "Разрывная граната с 5x скоростью полета снаряда. Урон идентичен обычному снаряду - 1300. Подбор боеприпасов для подствольного гранатомета уменьшен на 25%.\n\nПометка: работает только если вы лидер лобби, или если у лидера лобби также установленна Gilza. В противном случае будет работать как обычная граната со стандартным подбором боеприпасов.",
 					bm_menu_mag_limiter = "Ограничитель",
 					bm_menu_mag_limiter_plural = "Ограничители",
 					bm_wp_wpn_fps_gre_ms3gl_ml_double_round = "Двух-зарядный",

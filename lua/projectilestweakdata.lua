@@ -9,11 +9,8 @@ Hooks:OverrideFunction(BlackMarketTweakData, "get_index_from_projectile_id", fun
 		underbarrel_velocity_frag = "launcher_m203",
 		underbarrel_velocity_frag_groza = "underbarrel_m203_groza"
 	}
-	
-	if Gilza_projectiles[projectile_id] then
-		if Network:is_client() and not Gilza.peers_with_mod[1].has_Gilza then
-			projectile_id = Gilza_projectiles[projectile_id]
-		end
+	if Network:is_client() and Gilza_projectiles[projectile_id] and not Gilza.peers_with_mod[1].has_Gilza then
+		projectile_id = Gilza_projectiles[projectile_id]
 	end
 	
 	-- base game code
@@ -32,17 +29,15 @@ Hooks:PostHook(BlackMarketTweakData, "_init_projectiles", "Gilza_post_BlackMarke
 	
 	-- init new launcher velocity nades
 	self.projectiles.launcher_velocity = deep_clone(self.projectiles.launcher_frag)
-	self.projectiles.launcher_velocity_china = deep_clone(self.projectiles.launcher_frag)
+	self.projectiles.launcher_velocity_china = deep_clone(self.projectiles.launcher_velocity)
 	self.projectiles.launcher_velocity_china.weapon_id = "china"
-	self.projectiles.launcher_velocity_china.unit = "units/pd2_dlc_lupus/weapons/wpn_launcher_frag_grenade_china/wpn_launcher_frag_grenade_china"
-	self.projectiles.launcher_velocity_m32 = deep_clone(self.projectiles.launcher_frag)
+	self.projectiles.launcher_velocity_m32 = deep_clone(self.projectiles.launcher_velocity)
 	self.projectiles.launcher_velocity_m32.weapon_id = "m32"
-	self.projectiles.launcher_velocity_slap = deep_clone(self.projectiles.launcher_frag)
+	self.projectiles.launcher_velocity_slap = deep_clone(self.projectiles.launcher_velocity)
 	self.projectiles.launcher_velocity_slap.weapon_id = "slap"
 	
 	self.projectiles.underbarrel_velocity_frag = deep_clone(self.projectiles.launcher_m203)
 	self.projectiles.underbarrel_velocity_frag_groza = deep_clone(self.projectiles.underbarrel_velocity_frag)
-	self.projectiles.underbarrel_velocity_frag_groza.unit = "units/pd2_dlc_sawp/weapons/wpn_launcher_electric/wpn_underbarrel_m203_groza"
 	self.projectiles.underbarrel_velocity_frag_groza.weapon_id = "groza"
 	
 	-- custom projectile indexes used by Gilza clients to send throw requests to hosts who also got Gilza installed
