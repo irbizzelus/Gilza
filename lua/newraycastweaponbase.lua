@@ -1175,29 +1175,3 @@ Hooks:OverrideFunction(NewRaycastWeaponBase,"enter_steelsight_speed_multiplier",
 
 	return self:_convert_add_to_mul(multiplier)
 end)
-
--- local gilza_og_NewRaycastWeaponBase_toggle_second_sight = NewRaycastWeaponBase.toggle_second_sight
--- Hooks:OverrideFunction(NewRaycastWeaponBase,"toggle_second_sight",function(self, current_state)
-	
-	-- local res = gilza_og_NewRaycastWeaponBase_toggle_second_sight(self, current_state)
-	
-	-- -- reset bipod zoom FOV
-	-- if res and managers.player:player_unit():movement()._current_state_name == "bipod" then
-		-- local stances = tweak_data.player.stances[self:get_stance_id() or nil] or tweak_data.player.stances.default
-		-- local head_duration = tweak_data.player.TRANSITION_DURATION
-		-- local head_duration_multiplier = 0
-		-- local duration = head_duration + (self:transition_duration() or 0)
-		-- local duration_multiplier = current_state.in_steelsight and 1 / self:enter_steelsight_speed_multiplier() or 1
-		-- local new_fov = current_state:get_zoom_fov(stances.standard,true) + 0
-		-- if (not current_state._setting_hold_to_steelsight and current_state._ads_zoom.is_scope_fov_active) or (current_state._setting_hold_to_steelsight and not current_state._steelsight_wanted) then
-			-- new_fov = current_state:get_zoom_fov(stances.steelsight) + 0
-		-- end
-		-- current_state._ads_zoom.wanted_fov = new_fov
-		-- current_state._ads_zoom.requested_sight_change = true
-		-- current_state._camera_unit:base():clbk_stance_entered(nil, nil, nil, new_fov, nil, nil, duration_multiplier, duration, head_duration_multiplier, head_duration)
-		-- managers.menu:set_mouse_sensitivity(false)
-	-- end
-	
-	-- return res
-	
--- end)
