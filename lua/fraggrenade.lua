@@ -1,4 +1,4 @@
--- swap damage stats for HV rounds to deal standard round damage instead of using xm25 damage, who's projectile we use to simulate projectile flying behavoir on client's POV
+-- swap damage stats for HV rounds to deal standard round damage instead of using xm25 damage, who's projectile we use to simulate projectile flying behavoir for client's POV
 Hooks:PreHook(FragGrenade, "_detonate", "Gilza_pre_FragGrenade__detonate", function(self, tag, unit, body, other_unit, other_body, position, normal, collision_velocity, velocity, other_velocity, new_velocity, direction, damage, ...)
 	if Network:is_server() and Gilza.HV_projectile_units and next(Gilza.HV_projectile_units) then
 		for entry, HV_data in pairs(Gilza.HV_projectile_units) do

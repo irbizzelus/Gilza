@@ -245,6 +245,39 @@ Hooks:PostHook(BlackMarketGui, "update_info_text", "Gilza_BlackMarketGui_update_
 		end
 		
 	end
+	
+	-- make scope names always put zoom string in front
+	if identifier == self.identifiers.weapon_mod then
+		local part_id = slot_data.name
+		local part_data = part_id and tweak_data.weapon.factory.parts[part_id]
+		local current_zoom = slot_data.comparision_data and slot_data.comparision_data.zoom or 1
+		local zoom_stat = part_data and part_data.stats and part_data.stats.zoom
+		local gadget_zoom_stat = part_data and part_data.stats and part_data.stats.gadget_zoom
+		local gadget_zoom_add_stat = part_data and part_data.stats and part_data.stats.gadget_zoom_add
+		local zoom_magnification
+
+		if zoom_stat then
+			zoom_magnification = 1 + zoom_stat
+		elseif gadget_zoom_stat then
+			zoom_magnification = gadget_zoom_stat
+		elseif gadget_zoom_add_stat then
+			zoom_magnification = current_zoom + gadget_zoom_add_stat
+		end
+		
+		if zoom_magnification and self._info_texts[1].text then
+			local optic_string_split = string.split(self._info_texts[1]:text(), "  ")
+			if optic_string_split and #optic_string_split >= 2 then
+				local name_start = optic_string_split[1]
+				if #optic_string_split > 2 then
+					for i=2,#optic_string_split-1 do
+						name_start = name_start.." "..optic_string_split[i]
+					end
+				end
+				local new_str = "("..optic_string_split[#optic_string_split]..") "..name_start
+				self._info_texts[1]:set_text(new_str)
+			end
+		end
+	end
 end)
 
 -- weapon sorting based on damage value
