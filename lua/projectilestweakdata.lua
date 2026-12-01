@@ -12,16 +12,11 @@ Hooks:OverrideFunction(BlackMarketTweakData, "get_index_from_projectile_id", fun
 	if Network:is_client() and Gilza_projectiles[projectile_id] and not Gilza.peers_with_mod[1].has_Gilza then
 		projectile_id = Gilza_projectiles[projectile_id]
 	else
-		local Gilza_projectile_throw_request_ids = {
-			launcher_velocity = 127,
-			launcher_velocity_china = 126,
-			launcher_velocity_m32 = 125,
-			launcher_velocity_slap = 124,
-			underbarrel_velocity_frag = 123,
-			underbarrel_velocity_frag_groza = 122,
-		}
-		if Gilza_projectile_throw_request_ids[projectile_id] then
-			return Gilza_projectile_throw_request_ids[projectile_id]
+		-- pretty much vanilla code, but look up all entries in the table by using "pairs", since "ipairs" finds an empty entry between vanilla and gilza entry and breaks the loop
+		for index, entry_name in pairs(self._projectiles_index) do
+			if entry_name == projectile_id then
+				return index
+			end
 		end
 	end
 	
