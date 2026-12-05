@@ -241,11 +241,18 @@ Hooks:OverrideFunction(PlayerBipod, "_check_action_steelsight", function (self, 
 			end
 			
 			self._camera_unit:base():clbk_stance_entered(nil, nil, nil, new_fov, nil, nil, duration_multiplier, duration, head_duration_multiplier, head_duration)
-			managers.menu:set_mouse_sensitivity(self._ads_zoom.is_scope_fov_active)
+			managers.menu:set_mouse_sensitivity(self._ads_zoom.is_scope_fov_active) -- "fov relative sensitivity"
 			
 		end
 	end
 	
+end)
+
+-- tweak sens for "fov relative sensitivity" setting. this one is needed for second scopes since they dont go through "_check_action_steelsight"
+Hooks:PostHook(PlayerBipod, "_stance_entered", "Gilza_PlayerBipod_post_stance_entered", function(self,unequipped)
+	if self._ads_zoom and self._ads_zoom.is_scope_fov_active ~= nil then
+		managers.menu:set_mouse_sensitivity(self._ads_zoom.is_scope_fov_active)
+	end
 end)
 
 Hooks:OverrideFunction(PlayerBipod, "_update_movement", function (self, t, dt)
