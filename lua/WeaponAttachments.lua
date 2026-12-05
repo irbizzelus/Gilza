@@ -2,6 +2,10 @@ if not Gilza then
 	dofile("mods/Gilza/lua/1_GilzaBase.lua")
 end
 
+Hooks:OverrideFunction(WeaponFactoryTweakData, "factory_part_post_process", function (self)
+	-- don't change concealment stats for snipers via this func cause Gilza already does it elsewhere
+end)
+
 -- changes to all weapon attachments and addition of some new ones
 Hooks:PostHook(WeaponFactoryTweakData, "init", "Gilza_weapon_attachments_data", function(self, ...)
 	
@@ -231,7 +235,7 @@ Hooks:PostHook(WeaponFactoryTweakData, "init", "Gilza_weapon_attachments_data", 
 			
 			-- list for sniper stat overrides
 			local sights_list = {}
-			-- all sight's stats are now 0 cuz they should be chosen based on personal preference, not stats
+			-- all sight's acc/stab stats are now 0 cuz they should be chosen based on personal preference, not stats
 			for id, _table_ in pairs(self.parts) do
 				if self.parts[id].type then
 					if self.parts[id].type == "sight" or self.parts[id].type == "second_sight" then
@@ -248,12 +252,61 @@ Hooks:PostHook(WeaponFactoryTweakData, "init", "Gilza_weapon_attachments_data", 
 				end
 			end
 			
-			-- since overkill added a pay to win 0 concealment scope in a dlc, we might as well allow some other scopes to have 0 concealment for variety
-			self.parts.wpn_fps_upg_o_eotech_xps.stats.concealment = 0
-			self.parts.wpn_fps_upg_o_docter.stats.concealment = 0
+			-- since overkill added a pay to win 0 concealment sight in a dlc, we might as well allow some other scopes to have 0 concealment for variety
+			-- otherwise mix up concealment based on sight picture clarity (even if the scope is bigger and it makes no sense)
 			
-			-- pay 2 win optic for pistols with 0 concealment from a dlc, trading sight picture for concealment is a fair trade, stop with this bullshit pls
+			-- 1.25x - default at -1
+			-- surgeon: was -1
+			self.parts.wpn_fps_upg_o_docter.stats.concealment = 0
+			-- biometric: was -1
+			self.parts.wpn_fps_upg_o_health.stats.concealment = -2
+			
+			-- 1.5x - default at -1
+			-- holo: was -2
+			self.parts.wpn_fps_upg_o_eotech.stats.concealment = -1
+			-- prof. choice: was -1
+			self.parts.wpn_fps_upg_o_t1micro.stats.concealment = 0
+			-- see more: was -1
+			self.parts.wpn_fps_upg_o_cmore.stats.concealment = -2
+			-- compact holo: was -2 (0 in older gilza patch)
+			self.parts.wpn_fps_upg_o_eotech_xps.stats.concealment = -1
+			-- speculator: was -1
+			self.parts.wpn_fps_upg_o_reflex.stats.concealment = -2
+			-- maelstorm: was -2
+			self.parts.wpn_fps_upg_o_uh.stats.concealment = 0
+			
+			-- 2x - default at -2
+			-- military red dot: was -3
+			self.parts.wpn_fps_upg_o_aimpoint.stats.concealment = -1
+			-- milspec: was -3
+			self.parts.wpn_fps_upg_o_specter.stats.concealment = -2
+			-- solar: was -2, als moved from 1.5x -> 2x
+			self.parts.wpn_fps_upg_o_rx30.stats.zoom = 4
+			self.parts.wpn_fps_upg_o_rx30.stats.concealment = -3
+			-- milspec: was -3, with how awful the sight pic is, could've even been a 0, but its way too big to be a 0, + it has a range finder
+			self.parts.wpn_fps_upg_o_spot.stats.concealment = -1
+			
+			-- 3.25x - default at -3
+			-- acough: was -3
+			self.parts.wpn_fps_upg_o_acog.stats.concealment = -2
+			-- cassian sharp: was -2, prob should've been a -3, but the secondary red dot is very good
+			self.parts.wpn_fps_upg_o_atibal.stats.concealment = -4
+			
+			-- 4.5x - default at -4
+			-- cassian elite: was -2, looks good + red dot
+			self.parts.wpn_fps_upg_o_hamr.stats.concealment = -5
+			
+			-- pay 2 win optic for pistols with 0 concealment from a dlc. pistols only have a choice between 3 red dots, so making 1 a clear winner with 0 conc is stupid
 			self.parts.wpn_fps_upg_o_rms.stats.concealment = -1
+			
+			-- sniper scopes: default sniper scope is at 6x zoom
+			-- theia 10x - meh sight picture; kept -3
+			-- box buddy 10x - very clear; was at -3
+			self.parts.wpn_fps_upg_o_box.stats.concealment = -4
+			-- trace, a bit more clear than theia, but is at 6x, but also has a red dot; was -2
+			self.parts.wpn_fps_upg_o_northtac.stats.concealment = -4
+			-- tuunbaq, most clear 10x + has lower zoom; was -3
+			self.parts.wpn_fps_upg_o_schmidt.stats.concealment = -5
 			
 			-- removing the default sniper scope so it doesnt have -3 by default, and also removing the winchester's scope, since it starts without a scope by default, so getting -3 makes sense
 			table.delete(sights_list,"wpn_fps_upg_o_shortdot")
@@ -289,20 +342,14 @@ Hooks:PostHook(WeaponFactoryTweakData, "init", "Gilza_weapon_attachments_data", 
 						self[snipers[i]].override[sights_list[j]] = {stats = deep_clone(self.parts[sights_list[j]].stats)}
 						if not self.parts[sights_list[j]].stats.concealment or self.parts[sights_list[j]].stats.concealment >= 0 then
 							self[snipers[i]].override[sights_list[j]].stats.concealment = 3
-						elseif self.parts[sights_list[j]].stats.concealment == -1 then
-							self[snipers[i]].override[sights_list[j]].stats.concealment = 2
-						elseif self.parts[sights_list[j]].stats.concealment == -2 then
-							self[snipers[i]].override[sights_list[j]].stats.concealment = 1
-						elseif self.parts[sights_list[j]].stats.concealment == -3 then
-							self[snipers[i]].override[sights_list[j]].stats.concealment = 0
-						else
-							self[snipers[i]].override[sights_list[j]].stats.concealment = -1
+						elseif self.parts[sights_list[j]].stats.concealment then
+							self[snipers[i]].override[sights_list[j]].stats.concealment = self.parts[sights_list[j]].stats.concealment + 3
 						end
 					end
 				end
 			end
 			
-			-- secondary sights' concealment 'logic-based tweaks', because a canted sight can not give you a higher concealment stat overkilll
+			-- secondary sights' concealment 'logic-based tweaks', because a canted sight can not give you a higher concealment stat @overkilll
 			self.parts.wpn_fps_upg_o_45rds_v2.stats.concealment = -1
 			self.parts.wpn_fps_upg_o_xpsg33_magnifier.stats.concealment = -1
 			self.parts.wpn_fps_upg_o_45rds.stats.concealment = -1

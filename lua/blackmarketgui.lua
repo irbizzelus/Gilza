@@ -267,13 +267,21 @@ Hooks:PostHook(BlackMarketGui, "update_info_text", "Gilza_BlackMarketGui_update_
 		if zoom_magnification and self._info_texts[1].text then
 			local optic_string_split = string.split(self._info_texts[1]:text(), "  ")
 			if optic_string_split and #optic_string_split >= 2 then
-				local name_start = optic_string_split[1]
-				if #optic_string_split > 2 then
+				local optic_name = string.sub(optic_string_split[1], 1, -1)
+				local start_idx, end_idx = string.find(optic_name, "x[^x]-/") -- find additional zoom string, used in vanilla's "Tuunbaq" scope
+				if start_idx and end_idx then
+					optic_name = string.sub(optic_name, 1, start_idx - 1)
+				end
+				if #optic_string_split > 2 then -- if optic has more than 1 double space split, include them
 					for i=2,#optic_string_split-1 do
-						name_start = name_start.." "..optic_string_split[i]
+						optic_name = optic_name.." "..optic_string_split[i]
+					end
+				else
+					if start_idx and end_idx then -- add the additional zoom string
+						optic_string_split[2] = string.sub(optic_string_split[1], start_idx, end_idx)..optic_string_split[2]
 					end
 				end
-				local new_str = "("..optic_string_split[#optic_string_split]..") "..name_start
+				local new_str = "("..optic_string_split[#optic_string_split]..") "..optic_name
 				self._info_texts[1]:set_text(new_str)
 			end
 		end
