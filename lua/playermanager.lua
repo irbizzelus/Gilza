@@ -1999,7 +1999,7 @@ function PlayerManager:Gilza_update_junkie()
 			
 			-- if we reach and maintain high stacks for over 4 seconds apply exhaustion and drain stamina
 			if self._Gilza_junkie.ticks_at_high_stacks >= 80 and not self._Gilza_junkie.is_exhausted then
-				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline * math.random(400,550)/1000 -- rand value between 0.4 and 0.55
+				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline * math.random(200,350)/1000 -- rand value between 0.2 and 0.35
 				if current_state._unit and alive(current_state._unit) and current_state._unit:movement() then
 					self._Gilza_junkie.is_exhausted = true
 					self._Gilza_junkie.is_exhausted_since = Application:time()
