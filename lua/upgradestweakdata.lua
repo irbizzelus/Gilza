@@ -1246,6 +1246,9 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				self.values.player.speed_junkie_meter = {
 					true
 				}
+				self.values.player.speed_junkie_max_dodge = {
+					0.45
+				}
 				self.values.player.pause_armor_recovery_when_moving = {
 					true
 				}
@@ -1255,8 +1258,8 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				-- add meter based on current meter - the higher current is, less points we get
 				self.values.player.speed_junkie_meter_on_kill = {
 					{
-						5,
-						20
+						3,
+						15
 					}
 				}
 				self.values.temporary.player_speed_junkie_armor_on_dodge = {
@@ -1266,7 +1269,7 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 					}
 				}
 				self.values.player.speed_junkie_armor_berserk = {
-					0.25
+					0.2
 				}
 				self.values.player.speed_junkie_meter_boost_agility = {
 					{
@@ -1635,6 +1638,7 @@ function UpgradesTweakData.mrwi_deck9_options_gilza_update()
 			desc_id = "menu_deck23_9_junkie_desc",
 			upgrades = {
 				"player_speed_junkie_meter",
+				"player_speed_junkie_max_dodge",
 				"player_pause_armor_recovery_when_moving",
 			},
 		},
@@ -2749,6 +2753,15 @@ Hooks:PostHook(UpgradesTweakData, "_player_definitions", "Gilza_skill_definition
 					upgrade = {
 						value = 5,
 						upgrade = "armor_increase",
+						category = "player"
+					}
+				}
+				self.definitions.player_speed_junkie_max_dodge = {
+					name_id = "menu_player_speed_junkie_max_dodge",
+					category = "feature",
+					upgrade = {
+						value = 1,
+						upgrade = "speed_junkie_max_dodge",
 						category = "player"
 					}
 				}

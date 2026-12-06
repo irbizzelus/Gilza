@@ -579,7 +579,6 @@ Hooks:PostHook(PlayerDamage, "init", "Gilza_post_PlayerDamage_init", function(se
 		if managers.player:has_category_upgrade("player", "speed_junkie_meter") then
 			AddDefaultPerkGUI("Gilza_speed_junkie_GUI_icon", true, "guis/dlcs/Gilza/textures/pd2/specialization/junkie_icon")
 			AddDefaultPerkGUITextAddon("_Gilza_junkie_counter_GUI", "Gilza_speed_junkie_GUI_counter")
-			managers.player:Gilza_update_junkie_loop()
 		end
 		
 		-- guardian
@@ -878,9 +877,8 @@ local gilza_orig_update_regenerate_timer = Hooks:GetFunction(PlayerDamage, "_upd
 Hooks:OverrideFunction(PlayerDamage, "_update_regenerate_timer", function (self, t, dt)
 	if managers.player:has_category_upgrade("player", "pause_armor_recovery_when_moving") and managers.player.local_player and alive(managers.player:local_player()) and managers.player:local_player().movement and managers.player:local_player():movement().current_state and managers.player:local_player():movement():current_state()._moving then
 		self:set_regenerate_timer_to_max()
-	else
-		gilza_orig_update_regenerate_timer(self, t, dt)
 	end
+	gilza_orig_update_regenerate_timer(self, t, dt)
 end)
 
 -- 'fix' copycat health invulnerability perk card to work as described - when taking health damage, if new health after damage is <50%, and we had >=50% health, activate invuln
@@ -1159,7 +1157,7 @@ Hooks:OverrideFunction(PlayerDamage, "revive", function (self, silent)
 	
 	-- add some junkie adrenaline after revival to avoid being instantly dead again
 	if managers.player:has_category_upgrade("player", "speed_junkie_meter") then
-		managers.player._Gilza_junkie_counter = (managers.player._Gilza_junkie_counter or 0) + math.random(53,77)
+		managers.player._Gilza_junkie.adrenaline = (managers.player._Gilza_junkie.adrenaline or 0) + math.random(44,61)
 	end
 	
 	-- leech CD speed up on reivival of local player

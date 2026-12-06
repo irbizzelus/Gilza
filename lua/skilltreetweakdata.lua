@@ -190,6 +190,7 @@ Hooks:PostHook(SkillTreeTweakData, "init", "Gilza_SkillTreeTweakData_init_post",
 					name_id = "menu_deck_SJ_1",
 					upgrades = {
 						"player_speed_junkie_meter",
+						"player_speed_junkie_max_dodge",
 						"player_pause_armor_recovery_when_moving",
 						"player_health_decrease_1", -- when perk is unequipped, it resets to a weaker version of the same skills, instead of removing upgrades completely
 						"player_health_decrease_2", -- this is the important one

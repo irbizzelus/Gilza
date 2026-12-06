@@ -15,7 +15,7 @@ Hooks:OverrideFunction(BaseInteractionExt, "_get_timer", function (self)
 	if self.tweak_data ~= "corpse_alarm_pager" and self.tweak_data ~= "revive" then
 		-- junkie perk
 		if managers.player:has_category_upgrade("player", "speed_junkie_meter_boost_agility") then
-			local counter = managers.player._Gilza_junkie_counter or 0
+			local counter = managers.player._Gilza_junkie.adrenaline or 0
 			local skill = managers.player:upgrade_value("player", "speed_junkie_meter_boost_agility")
 			if skill and type(skill) ~= "number" then
 				local mul = 1 - (skill.interaction - 1) * (counter / 100)
