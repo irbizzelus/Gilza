@@ -1258,14 +1258,23 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				-- add meter based on current meter - the higher current is, less points we get
 				self.values.player.speed_junkie_meter_on_kill = {
 					{
-						3,
-						15
+						2,
+						10
 					}
 				}
 				self.values.temporary.player_speed_junkie_armor_on_dodge = {
 					{
 						1.5, -- amount
 						1, -- cooldown
+					}
+				}
+				-- heals attach their trigger to the armor regen skill above
+				self.values.player.speed_junkie_last_sprint = {
+					{
+						damage = -0.3,
+						damage_tick_delay = 0.5,
+						post_exhaust_heal = 0.1,
+						post_exhaust_heal_window = 30
 					}
 				}
 				self.values.player.speed_junkie_armor_berserk = {
@@ -2780,6 +2789,15 @@ Hooks:PostHook(UpgradesTweakData, "_player_definitions", "Gilza_skill_definition
 					upgrade = {
 						value = 1,
 						upgrade = "speed_junkie_meter_on_kill",
+						category = "player"
+					}
+				}
+				self.definitions.player_speed_junkie_last_sprint = {
+					name_id = "menu_player_speed_junkie_last_sprint",
+					category = "feature",
+					upgrade = {
+						value = 1,
+						upgrade = "speed_junkie_last_sprint",
 						category = "player"
 					}
 				}

@@ -245,7 +245,8 @@ Hooks:PostHook(SkillTreeTweakData, "init", "Gilza_SkillTreeTweakData_init_post",
 					short_id = "menu_deck_SJ_7_desc_short",
 					name_id = "menu_deck_SJ_7",
 					upgrades = {
-						"player_speed_junkie_armor_on_dodge"
+						"player_speed_junkie_armor_on_dodge",
+						"player_speed_junkie_last_sprint",
 					},
 					icon_xy = {
 						3,

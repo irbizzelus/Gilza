@@ -1007,16 +1007,18 @@ Hooks:PreHook(CopDamage, "damage_explosion", "Gilza_CopDamage_damage_explosion_p
 		return
 	end
 	
-	-- reduce explosive damage against normal and headless dozers to compensate recently added 2x explosive vulnerability they got
 	local attackerIsPlayer = attack_data.attacker_unit == managers.player:player_unit()
-	if attackerIsPlayer and self._char_tweak.Gilza_headless_tag then -- and reduce headless dmg since they should be beefy, relative to new weapon damage
-		attack_data.damage = attack_data.damage * 0.55
-	end
-	if attackerIsPlayer and self._char_tweak.access == "tank" then
-		attack_data.damage = attack_data.damage * 0.5
+	local projectile_exlposive = attack_data.weapon_unit and attack_data.weapon_unit:base() and not attack_data.weapon_unit:base().name_id and attack_data.weapon_unit:base()._projectile_entry
+	
+	if attackerIsPlayer and not projectile_exlposive then
+		-- reduce explosive damage vs headless since they should be beefy, relative to new weapon damage
+		if self._char_tweak.Gilza_headless_tag then
+			attack_data.damage = attack_data.damage * 0.55
+		elseif self._char_tweak.access == "tank" then -- reduce explosive damage against normal dozers to compensate recently added 2x explosive vulnerability they got
+			attack_data.damage = attack_data.damage * 0.5
+		end
 	end
 	
-	local projectile_exlposive = attack_data.weapon_unit and attack_data.weapon_unit:base() and not attack_data.weapon_unit:base().name_id and attack_data.weapon_unit:base()._projectile_entry
 	if projectile_exlposive and self._char_tweak and self._char_tweak.tags then
 		if table.contains(self._char_tweak.tags, "taser") then
 			attack_data.damage = attack_data.damage * 0.69 -- unironically the ratio of new health to vanilla health - 1250/1800

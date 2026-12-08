@@ -641,6 +641,18 @@ Hooks:PostHook(PlayerDamage, "init", "Gilza_post_PlayerDamage_init", function(se
 					else
 						self:restore_armor(managers.player:temporary_upgrade_value("temporary", "player_speed_junkie_armor_on_dodge", 0) * 3)
 					end
+					if managers.player:has_category_upgrade("player", "speed_junkie_last_sprint") then
+						local skill = managers.player:upgrade_value("player", "speed_junkie_last_sprint", 0)
+						local heal = 0
+						local window = 0
+						if skill and type(skill) ~= "number" then
+							heal = skill.post_exhaust_heal
+							window = skill.post_exhaust_heal_window
+						end
+						if Application:time() < (managers.player._Gilza_junkie.last_exhaust_end + window) then
+							self:restore_health(heal, true)
+						end
+					end
 				end
 			end
 		end

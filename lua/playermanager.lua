@@ -864,6 +864,8 @@ Hooks:PostHook(PlayerManager, "_setup", "Gilza_PlayerManager_post_setup", functi
 			adrenaline = 0,
 			is_exhausted = false,
 			is_exhausted_since = 0,
+			last_sprint_exhaust_hurt = 0,
+			last_exhaust_end = 0,
 			ticks_since_motionless = 0,
 			ticks_in_air = 0,
 			ticks_at_high_stacks = 0,
@@ -1930,8 +1932,8 @@ function PlayerManager:Gilza_update_junkie()
 				if current_state._moving and not current_state._state_data.in_air then
 					
 					-- update stacks based on movement speed
-					local player_speed = current_state:_get_max_walk_speed(managers.player:player_timer():time(),false)
-					local junkie_power_adust_mul = player_speed / 560 -- speed value where you dont loose the meter
+					local player_speed = current_state:_get_max_walk_speed(self:player_timer():time(),false)
+					local junkie_power_adust_mul = player_speed / 565 -- speed value where you dont loose the meter
 					local junkie_adjustment = -0.55 + (0.55 * junkie_power_adust_mul)
 					self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline + junkie_adjustment
 					
@@ -1971,12 +1973,12 @@ function PlayerManager:Gilza_update_junkie()
 			
 		elseif current_state_name == "driving" then
 		
-			if self._Gilza_junkie.adrenaline < 65 then
+			if math.abs(65 - self._Gilza_junkie.adrenaline) < 0.4 then
+				self._Gilza_junkie.adrenaline = 65
+			elseif self._Gilza_junkie.adrenaline < 65 then
 				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline + 0.4
 			elseif self._Gilza_junkie.adrenaline > 65 then
 				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline - 0.4
-			elseif self._Gilza_junkie.adrenaline == 65 then
-				-- great!
 			end
 			
 		else -- loose stacks, mostly on downs
@@ -1987,6 +1989,7 @@ function PlayerManager:Gilza_update_junkie()
 		if self._Gilza_junkie.is_exhausted and (self._Gilza_junkie.is_exhausted_since + 4) < Application:time() then
 			self._Gilza_junkie.is_exhausted = false
 			self._Gilza_junkie.is_exhausted_since = 0
+			self._Gilza_junkie.last_exhaust_end = Application:time()
 		elseif self._Gilza_junkie.is_exhausted then
 			current_state._unit:movement():_change_stamina(-999999)
 		end
@@ -1999,11 +2002,41 @@ function PlayerManager:Gilza_update_junkie()
 			
 			-- if we reach and maintain high stacks for over 4 seconds apply exhaustion and drain stamina
 			if self._Gilza_junkie.ticks_at_high_stacks >= 80 and not self._Gilza_junkie.is_exhausted then
-				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline * math.random(200,350)/1000 -- rand value between 0.2 and 0.35
-				if current_state._unit and alive(current_state._unit) and current_state._unit:movement() then
-					self._Gilza_junkie.is_exhausted = true
-					self._Gilza_junkie.is_exhausted_since = Application:time()
-					current_state._unit:movement():_change_stamina(-999999)
+				
+				local function exhaust_player()
+					self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline * math.random(200,350)/1000 -- rand value between 0.2 and 0.35
+					if current_state._unit and alive(current_state._unit) and current_state._unit:movement() then
+						self._Gilza_junkie.is_exhausted = true
+						self._Gilza_junkie.is_exhausted_since = Application:time()
+						self._Gilza_junkie.last_sprint_exhaust_hurt = 0
+						current_state._unit:movement():_change_stamina(-999999)
+					end
+				end
+				
+				if self:has_category_upgrade("player", "speed_junkie_last_sprint") and self:player_unit():movement():running() then
+					local damage_ext = self:player_unit():character_damage()
+					local skill = self:upgrade_value("player", "speed_junkie_last_sprint", 0)
+					local dmg = -0.1
+					local delay = 0.1
+					if skill and type(skill) ~= "number" then
+						dmg = skill.damage
+						delay = skill.damage_tick_delay
+					end
+					if damage_ext:get_real_health() >= 0.02 then
+						if (damage_ext:get_real_health() + dmg) <= 0 and (Application:time() > self._Gilza_junkie.last_sprint_exhaust_hurt) then
+							damage_ext:restore_health((damage_ext:get_real_health() - 0.01) * -1, true) -- prevent player health from going bellow 0
+							exhaust_player()
+						else
+							if Application:time() > self._Gilza_junkie.last_sprint_exhaust_hurt then
+								damage_ext:restore_health(dmg, true)
+								self._Gilza_junkie.last_sprint_exhaust_hurt = Application:time() + delay -- if damage is dealt too frequently the red flash on the screen doesnt happen, which is bad feedback, however this way there's potential for player to avoid taking some damage, which is tbh probably fine
+							end
+						end
+					else
+						exhaust_player()
+					end
+				else
+					exhaust_player()
 				end
 			end
 		
@@ -2078,6 +2111,22 @@ function PlayerManager:Gilza_update_junkie()
 	elseif current_state:_interacting() then -- black if we are interacting
 		self._Gilza_junkie_counter_GUI:set_color(Color(0.1, 1, 1, 1))
 		icon:set_color(Color(0.1, 1, 1, 1))
+	elseif self:has_category_upgrade("player", "speed_junkie_last_sprint") and self:player_unit():movement():running() and self._Gilza_junkie.ticks_at_high_stacks >= 80 then -- exhaust flash while sprinting
+		-- flash from red to purple to white to indicate the upcoming exhaust
+		spike_flash_timer = spike_flash_timer + 1
+		if spike_flash_timer <= 1 then
+			self._Gilza_junkie_counter_GUI:set_color(Color(1, 1, 1, 1))
+			icon:set_color(Color(1, 1, 1, 1))
+		elseif spike_flash_timer <= 4 then
+			self._Gilza_junkie_counter_GUI:set_color(Color(1, 1, 0, 0))
+			icon:set_color(Color(1, 1, 0, 0))
+		else
+			self._Gilza_junkie_counter_GUI:set_color(Color(1, 0.6, 0, 0.6))
+			icon:set_color(Color(1, 0.6, 0, 0.6))
+			if spike_flash_timer >= 9 then
+				spike_flash_timer = 0
+			end
+		end
 	elseif self._Gilza_junkie.adrenaline < 38 then -- white to yellow
 		local color = math.lerp(Color(1, 1, 1, 1), Color(1, 1, 1, 0.4), self._Gilza_junkie.adrenaline / 42)
 		self._Gilza_junkie_counter_GUI:set_color(color)
