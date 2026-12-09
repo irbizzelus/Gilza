@@ -1247,7 +1247,7 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 					true
 				}
 				self.values.player.speed_junkie_max_dodge = {
-					0.45
+					0.5
 				}
 				self.values.player.pause_armor_recovery_when_moving = {
 					true
@@ -1258,8 +1258,8 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				-- add meter based on current meter - the higher current is, less points we get
 				self.values.player.speed_junkie_meter_on_kill = {
 					{
-						2,
-						10
+						3,
+						12
 					}
 				}
 				self.values.temporary.player_speed_junkie_armor_on_dodge = {

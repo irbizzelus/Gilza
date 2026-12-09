@@ -3,6 +3,15 @@
 -- i honestly dont know why, but my suspicion lies with the way it's hooks are added in the supermod.xml file
 -- regardless, this will add anything that weaponlib is preventing me from adding through normal means
 if not Gilzas_weaponlib_overrides_and_fixes then
+	
+	-- vhud issue?
+	if HUDChat then
+		local current_chat_func = Hooks:GetFunction(HUDChat, "key_press")
+		Hooks:OverrideFunction(HUDChat, "key_press", function (self, o, k)
+			return current_chat_func(self, o, k)
+		end)
+	end
+	
 	-- keep track of when a user clicks their primary fire button. if they do while reloading,
 	-- and having run and reload skill, they can cancel the reload manualy
 	PlayerStandard = PlayerStandard or class(PlayerMovementState)

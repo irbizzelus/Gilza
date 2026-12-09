@@ -873,6 +873,7 @@ Hooks:PostHook(PlayerManager, "_setup", "Gilza_PlayerManager_post_setup", functi
 			has_spike = false,
 			is_eligible_for_spike = false,
 			spike_started_at = 0,
+			last_interacted_with_chat = 0
 		}
 	end
 end)
@@ -946,6 +947,8 @@ Hooks:PostHook(PlayerManager, "check_skills", "Gilza_posthook_pm_check_skills", 
 				adrenaline = 0,
 				is_exhausted = false,
 				is_exhausted_since = 0,
+				last_sprint_exhaust_hurt = 0,
+				last_exhaust_end = 0,
 				ticks_since_motionless = 0,
 				ticks_in_air = 0,
 				ticks_at_high_stacks = 0,
@@ -953,6 +956,7 @@ Hooks:PostHook(PlayerManager, "check_skills", "Gilza_posthook_pm_check_skills", 
 				has_spike = false,
 				is_eligible_for_spike = false,
 				spike_started_at = 0,
+				last_interacted_with_chat = 0
 			}
 		end
 	end
@@ -1910,8 +1914,19 @@ function PlayerManager:Gilza_update_junkie()
 	
 	if current_state and not current_state:_interacting() then
 		
-		-- speed and movement state related updates
-		if current_state_name == "standard" or current_state_name == "carry" then
+		-- if user was typing in chat within last x seconds prevent drop beyond 65
+		if (self._Gilza_junkie.last_interacted_with_chat + 2) > Application:time() then
+			
+			if self._Gilza_junkie.adrenaline < 65 then
+				-- freeze at 65 or bellow
+				if math.abs(65 - self._Gilza_junkie.adrenaline) < 0.4 then
+					self._Gilza_junkie.adrenaline = 65
+				end
+			elseif self._Gilza_junkie.adrenaline > 65 then
+				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline - 0.4
+			end
+			
+		elseif current_state_name == "standard" or current_state_name == "carry" then -- speed and movement state related updates
 			
 			if alive(self:local_player()) and current_state._get_max_walk_speed then
 				
@@ -2066,6 +2081,11 @@ function PlayerManager:Gilza_update_junkie()
 		self._Gilza_junkie.adrenaline = 0
 	elseif self._Gilza_junkie.adrenaline > 100 then
 		self._Gilza_junkie.adrenaline = 100
+	end
+	
+	-- no huge boosts in stealth
+	if self._Gilza_junkie.adrenaline >= 25 and managers.groupai and managers.groupai:state():whisper_mode() then
+		self._Gilza_junkie.adrenaline = 25
 	end
 	
 	-- adrenaline spike stuff

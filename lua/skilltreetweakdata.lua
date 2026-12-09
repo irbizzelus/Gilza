@@ -212,7 +212,6 @@ Hooks:PostHook(SkillTreeTweakData, "init", "Gilza_SkillTreeTweakData_init_post",
 					short_id = "menu_deck_SJ_3_desc_short",
 					name_id = "menu_deck_SJ_3",
 					upgrades = {
-						"player_passive_dodge_chance_1",
 						"player_armor_increase_5",
 						"player_speed_junkie_stamina_on_kill"
 					},
