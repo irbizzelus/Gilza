@@ -1,5 +1,4 @@
 -- Spoof our custom perk decks if desired
-local last_sent_perk_sync = "vanilla"
 local orig_skilltreemanager_pack_string = Hooks:GetFunction(SkillTreeManager, "pack_to_string")
 Hooks:OverrideFunction(SkillTreeManager, "pack_to_string", function (self)
 	
@@ -23,11 +22,13 @@ Hooks:OverrideFunction(SkillTreeManager, "pack_to_string", function (self)
 		spoof_as = 2 -- muscle
 	end
 	
+	local local_id = managers.network and managers.network:session() and managers.network:session():local_peer():id()
+	
 	-- gilza to gilza player sync, always happens
-	if last_sent_perk_sync ~= deck_sync_str then
-		last_sent_perk_sync = deck_sync_str
+	if local_id and Gilza.peers_with_mod[local_id] and Gilza.peers_with_mod[local_id].used_deck ~= deck_sync_str then
+		Gilza.peers_with_mod[local_id].used_deck = deck_sync_str
 		for i=1, 4 do
-			if Gilza.peers_with_mod[i].has_Gilza and not (managers.network:session():local_peer():id() == i) then
+			if Gilza.peers_with_mod[i].has_Gilza and not (local_id == i) then
 				LuaNetworking:SendToPeer(i, "Gilza_peer_sync", "Equipped_perk_deck_"..tostring(deck_sync_str))
 			end
 		end

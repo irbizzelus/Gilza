@@ -1911,17 +1911,19 @@ function PlayerManager:Gilza_update_junkie()
 	
 	local current_state = self:get_current_state()
 	local current_state_name = self:current_state()
+	local damage_ext = self:player_unit():character_damage()
 	
 	if current_state and not current_state:_interacting() then
 		
-		-- if user was typing in chat within last x seconds prevent drop beyond 65
-		if (self._Gilza_junkie.last_interacted_with_chat + 2) > Application:time() then
+		-- if user was typing in chat within last x seconds prevent drop beyond 65. also prevent abusing this for armor regen
+		if (self._Gilza_junkie.last_interacted_with_chat + 2) > Application:time() and (math.floor(damage_ext:_max_armor() * 1000) == math.floor(damage_ext:get_real_armor() * 1000)) then
 			
 			if self._Gilza_junkie.adrenaline < 65 then
 				-- freeze at 65 or bellow
 				if math.abs(65 - self._Gilza_junkie.adrenaline) < 0.4 then
 					self._Gilza_junkie.adrenaline = 65
 				end
+				self._Gilza_junkie.ticks_in_air = 0
 			elseif self._Gilza_junkie.adrenaline > 65 then
 				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline - 0.4
 			end
@@ -2029,7 +2031,6 @@ function PlayerManager:Gilza_update_junkie()
 				end
 				
 				if self:has_category_upgrade("player", "speed_junkie_last_sprint") and self:player_unit():movement():running() then
-					local damage_ext = self:player_unit():character_damage()
 					local skill = self:upgrade_value("player", "speed_junkie_last_sprint", 0)
 					local dmg = -0.1
 					local delay = 0.1
@@ -2345,6 +2346,10 @@ end
 local CABLE_TIE_GET_CHANCE = 0.2
 local CABLE_TIE_GET_AMOUNT = 1
 function PlayerManager:Gilza_guardian_remote_ammo_refil()
+	
+	if not (self:player_unit() and alive(self:player_unit())) then
+		return
+	end
 	
 	local inventory = self:player_unit():inventory()
 	

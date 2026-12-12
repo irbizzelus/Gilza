@@ -24,19 +24,21 @@ Hooks:OverrideFunction(BaseNetworkSession, "send_to_peers_synched", function (se
 	end
 end)
 
--- peer sync
 Hooks:Add("BaseNetworkSessionOnLoadComplete", "Gilza_send_hello", function(local_peer, id)
-	LuaNetworking:SendToPeers("Gilza_peer_sync", "Hello!")
+	Gilza:SendSyncToPeers()
 end)
 
 Hooks:Add("BaseNetworkSessionOnPeerEnteredLobby", "Gilza_send_hello_to_new_joiner", function(peer, peer_id)
-	LuaNetworking:SendToPeer(peer_id, "Gilza_peer_sync", "Hello!")
+	Gilza:SendSyncToPeer(peer_id)
 end)
 
 -- proccessing
 Hooks:Add("NetworkReceivedData", "Gilza_NetworkReceivedData", function(sender, messageType, data)
 	if messageType == "Gilza_peer_sync" and string.sub(data, 1, 6) == "Hello!" then
 		Gilza.peers_with_mod[sender].has_Gilza = true
+		if Gilza.peers_with_mod[managers.network:session():local_peer():id()].used_deck ~= "vanilla" then
+			LuaNetworking:SendToPeer(sender, "Gilza_peer_sync", "Equipped_perk_deck_"..tostring(deck_sync_str))
+		end
 		if sender == 1 and Network:is_client() then
 			DelayedCalls:Add("Gilza_notify_self_of_host_running_Gilza__delayed", 2, function()
 				if managers and managers.chat and not Gilza.peers_with_mod[sender].seen_host_notif then
@@ -58,11 +60,26 @@ Hooks:Add("NetworkReceivedData", "Gilza_NetworkReceivedData", function(sender, m
 		if allowed_decks[deck_str] then
 			-- anti notification spam
 			local function notify_self(peer_id,deck)
-				Gilza.peers_with_mod[peer_id].deck_sync_timer = Application:time() + 5
-				if managers and managers.chat and managers.network and managers.network:session() and managers.network:session():peer(peer_id) and not (Gilza.peers_with_mod[peer_id].used_deck == deck) then
+				Gilza.peers_with_mod[peer_id].deck_sync_timer = Application:time() + 8
+				if managers and managers.network and managers.network:session() and managers.network:session():peer(peer_id) and not (Gilza.peers_with_mod[peer_id].used_deck == deck) then
 					Gilza.peers_with_mod[peer_id].used_deck = deck
 					local loc_msg = managers.network:session():peer(peer_id):name()..managers.localization:text("Gilza_nofify_peer_equipped_gilza_deck_"..tostring(deck))
-					managers.chat:_receive_message(1, "[Gilza]", loc_msg, Color(0,0.8,0.76))
+					-- send msg to ourselves in chat. try it at least 3 times in case managers.chat somehow doesnt exist in time
+					if managers.chat then
+						managers.chat:_receive_message(1, "[Gilza]", loc_msg, Color(0,0.8,0.76))
+					else
+						DelayedCalls:Add("Gilza_resend_notif_of_deck_swap_for_peer_"..tostring(peer_id), 2, function(self)
+							if managers and managers.chat then
+								managers.chat:_receive_message(1, "[Gilza]", loc_msg, Color(0,0.8,0.76))
+							else
+								DelayedCalls:Add("Gilza_resend_LAST_notif_of_deck_swap_for_peer_"..tostring(peer_id), 3, function(self)
+									if managers and managers.chat then
+										managers.chat:_receive_message(1, "[Gilza]", loc_msg, Color(0,0.8,0.76))
+									end
+								end)
+							end
+						end)
+					end
 				end
 			end
 			

@@ -4,14 +4,6 @@
 -- regardless, this will add anything that weaponlib is preventing me from adding through normal means
 if not Gilzas_weaponlib_overrides_and_fixes then
 	
-	-- vhud issue?
-	if HUDChat then
-		local current_chat_func = Hooks:GetFunction(HUDChat, "key_press")
-		Hooks:OverrideFunction(HUDChat, "key_press", function (self, o, k)
-			return current_chat_func(self, o, k)
-		end)
-	end
-	
 	-- keep track of when a user clicks their primary fire button. if they do while reloading,
 	-- and having run and reload skill, they can cancel the reload manualy
 	PlayerStandard = PlayerStandard or class(PlayerMovementState)
@@ -610,6 +602,21 @@ if not Gilzas_weaponlib_overrides_and_fixes then
 
 			return defense_data
 		end
+	end
+	
+	-- keep track of tying in chat if speed junkie deck is used, cause we don't want for socialising to make the player weaker
+	-- added here instead of the normal way because hud mods like to override this function a lot,
+	-- so to avoid any issues we just add a hook after all higher priority mods are done with their overrides
+	if HUDChat then
+		Hooks:PostHook(HUDChat, "key_press", "Gilza_HUDChat_key_press_post", function(self, o, k)
+			if managers.player:has_category_upgrade("player", "speed_junkie_meter") and managers.player._Gilza_junkie then
+				if k == Idstring("enter") or k == Idstring("esc") then
+					managers.player._Gilza_junkie.last_interacted_with_chat = 0
+				else
+					managers.player._Gilza_junkie.last_interacted_with_chat = Application:time()
+				end
+			end
+		end)
 	end
 	
 	-- dart gun crash fix for MWS

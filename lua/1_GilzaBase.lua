@@ -192,4 +192,15 @@ function Gilza:changelog_message()
 	end)
 end
 
+function Gilza:SendSyncToPeer(id)
+	LuaNetworking:SendToPeer(id, "Gilza_peer_sync", "Hello!")
+	local local_id = managers.network:session():local_peer():id()
+	if Gilza.peers_with_mod[id].has_Gilza and Gilza.peers_with_mod[local_id].used_deck ~= "vanilla" then
+		LuaNetworking:SendToPeer(id, "Gilza_peer_sync", "Equipped_perk_deck_"..tostring(Gilza.peers_with_mod[local_id].used_deck))
+	end
+end
+function Gilza:SendSyncToPeers()
+	LuaNetworking:SendToPeers("Gilza_peer_sync", "Hello!")
+end
+
 dofile(Gilza._path.."lua/2_New_Gilza_Skills_Informer.lua")

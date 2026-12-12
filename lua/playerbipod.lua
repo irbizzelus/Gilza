@@ -101,6 +101,12 @@ Hooks:OverrideFunction(PlayerBipod, "exit", function (self, state_data, new_stat
 	
 	managers.player._pre_bipod_ads_stance = nil
 	
+	local weapon = self._equipped_unit:base()
+	local bipod_part = managers.weapon_factory:get_parts_from_weapon_by_perk("bipod", weapon._parts)
+	if bipod_part and bipod_part[1] then
+		bipod_part[1].unit:base()._requires_postdeploy_checks = nil
+	end
+	
 	if self._state_data.in_steelsight then
 		self:_end_action_steelsight(t)
 	end
