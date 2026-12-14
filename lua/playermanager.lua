@@ -248,7 +248,7 @@ Hooks:OverrideFunction(PlayerManager, "skill_dodge_chance", function (self, runn
 		result = result + to_add
 	end
 	-- running from death
-	if self:has_activate_temporary_upgrade("temporary", "dmg_immunity_while_sprinting") and self:player_unit():movement():running() then
+	if self:has_category_upgrade("player", "dmg_immunity_while_sprinting") and self:player_unit() and alive(self:player_unit()) and self:player_unit():movement():running() and self.dmg_immunity_while_sprinting and self.dmg_immunity_while_sprinting > 0 then
 		result = result + 2.22
 	end
 	return result
@@ -2436,6 +2436,10 @@ Hooks:PostHook(PlayerManager, "update", "Gilza_post_PlayerManager_update", funct
 	end
 	if self:has_category_upgrade("player", "speed_junkie_meter") then
 		self:Gilza_update_junkie()
+	end
+	if self:has_category_upgrade("player", "dmg_immunity_while_sprinting") and self.dmg_immunity_while_sprinting and self.dmg_immunity_while_sprinting > 0 and self:player_unit() and alive(self:player_unit()) and self:player_unit():movement():running() then
+		self.dmg_immunity_while_sprinting = self.dmg_immunity_while_sprinting - dt -- reduce duration of skill by frame time
+		Gilza.NSI:updated_new_aced_running_from_death(self.dmg_immunity_while_sprinting)
 	end
 end)
 

@@ -528,11 +528,8 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				}
 			}
 			-- new running from death aced
-			self.values.temporary.dmg_immunity_while_sprinting = {
-				{
-					true,
-					6.66
-				}
+			self.values.player.dmg_immunity_while_sprinting = { -- dodge is manualy setup in player manager - its value is irrelevant as long as its > ~160, to allow ICTV to dodge
+				6.66
 			}
 			self.values.player.reload_weapons_on_revive = {true}
 			-- messiah inf bleedout health
@@ -541,7 +538,7 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				999
 			}
 			-- swan song change
-			self.values.temporary.berserker_damage_multiplier = { {1,4}, {1.5,8} }
+			self.values.temporary.berserker_damage_multiplier = { {1,4}, {3,8} }
 			
 			---- BRAWLER
 			self.values.player.melee_shake_reduction = {
@@ -1274,7 +1271,7 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 						damage = -0.3,
 						damage_tick_delay = 0.5,
 						post_exhaust_heal = 0.1,
-						post_exhaust_heal_window = 30
+						post_exhaust_heal_window = 40
 					}
 				}
 				self.values.player.speed_junkie_armor_berserk = {
@@ -2152,11 +2149,11 @@ Hooks:PostHook(UpgradesTweakData, "_player_definitions", "Gilza_skill_definition
 		-- new running from death aced
 		self.definitions.player_temp_dmg_immunity_while_sprinting = {
 			name_id = "menu_player_temp_dmg_immunity_while_sprinting",
-			category = "temporary",
+			category = "feature",
 			upgrade = {
 				value = 1,
 				upgrade = "dmg_immunity_while_sprinting",
-				category = "temporary"
+				category = "player"
 			}
 		}
 		self.definitions.player_reload_weapons_on_revive = {
@@ -2314,6 +2311,16 @@ Hooks:PostHook(UpgradesTweakData, "_player_definitions", "Gilza_skill_definition
 			Rogue_definitions()
 			
 			local function Hitman_definitions()
+				self.definitions.akimbo_recoil_index_addend_5 = {
+					category = "feature",
+					incremental = true,
+					name_id = "menu_akimbo_recoil_index_addend",
+					upgrade = {
+						category = "akimbo",
+						upgrade = "recoil_index_addend",
+						value = 5
+					}
+				}
 				self.definitions.temporary_death_dance_combo_invulnerability = {
 					name_id = "menu_temporary_death_dance_combo_invulnerability",
 					category = "temporary",

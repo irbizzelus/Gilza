@@ -440,10 +440,25 @@ if Gilza.VHP_enabled then
 				color = HUDListManager.ListOptions.buff_icon_color_standard,
 				ignore = not Gilza.settings.vhud_compat_new_hitman_recovery,
 			}
+			HUDListManager.BUFFS.new_aced_running_from_death = { "new_aced_running_from_death", "GilzaNewAcedRunningFromDeath" }
+			HUDList.GilzaNewAcedRunningFromDeath = HUDList.GilzaNewAcedRunningFromDeath or class(HUDList.CompositeBuff)
+			function HUDList.GilzaNewAcedRunningFromDeath:init(...)
+				HUDList.GilzaNewAcedRunningFromDeath.super.init(self, ...)
+			end
+			function HUDList.GilzaNewAcedRunningFromDeath:_update_value(input)
+				-- this function doesnt do anything cause it doesnt need to do anything. however if it doesnt exist vhud will crash so enjoy this piece of trivia
+			end
+			function HUDList.GilzaNewAcedRunningFromDeath:set_value(source, data)
+				if managers.player:has_category_upgrade("player", "dmg_immunity_while_sprinting") then
+					if source == "new_aced_running_from_death" and data then
+						self:_set_text(string.format("%.2f", data.value))
+					end
+				end
+			end
 			-- running from death aced
 			HUDList.BuffItemBase.MAP.new_aced_running_from_death = {
 				skills_new = tweak_data.skilltree.skills.running_from_death.icon_xy,
-				class = "TimedBuffItem",
+				class = "GilzaNewAcedRunningFromDeath",
 				title = "wolfhud_hudlist_buff_aced",
 				localized = true,
 				priority = 8,
@@ -680,14 +695,23 @@ function Gilza.New_Skills_Informer:activated_new_hitman_akimbo_recovery()
 	end
 end
 
--- aw yeap
+-- first activation of RFD aced
 function Gilza.New_Skills_Informer:activated_new_aced_running_from_death()
 	if Gilza.VHP_enabled and Gilza.vhud_compatibility_loaded then
-		local upg_values = managers.player:upgrade_value("temporary", "dmg_immunity_while_sprinting")
-		local dur = upg_values[2] or 0
-		if dur > 0 then
-			managers.gameinfo:event("timed_buff", "deactivate", "new_aced_running_from_death")
-			managers.gameinfo:event("timed_buff", "activate", "new_aced_running_from_death", { duration = dur })
+		local upg = managers.player:upgrade_value("player", "dmg_immunity_while_sprinting")
+		managers.gameinfo:event("buff", "activate", "new_aced_running_from_death")
+		managers.gameinfo:event("buff", "set_value", "new_aced_running_from_death", { value = upg })
+	end
+end
+
+-- updater for how many more seconds of "infinite" dodge sprint are left
+function Gilza.New_Skills_Informer:updated_new_aced_running_from_death(val)
+	if Gilza.VHP_enabled and Gilza.vhud_compatibility_loaded then
+		if val > 0 then
+			managers.gameinfo:event("buff", "set_value", "new_aced_running_from_death", { value = val })
+		else
+			managers.gameinfo:event("buff", "set_value", "new_aced_running_from_death", { value = 0 })
+			managers.gameinfo:event("buff", "deactivate", "new_aced_running_from_death")
 		end
 	end
 end

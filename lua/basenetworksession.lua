@@ -36,8 +36,13 @@ end)
 Hooks:Add("NetworkReceivedData", "Gilza_NetworkReceivedData", function(sender, messageType, data)
 	if messageType == "Gilza_peer_sync" and string.sub(data, 1, 6) == "Hello!" then
 		Gilza.peers_with_mod[sender].has_Gilza = true
-		if Gilza.peers_with_mod[managers.network:session():local_peer():id()].used_deck ~= "vanilla" then
-			LuaNetworking:SendToPeer(sender, "Gilza_peer_sync", "Equipped_perk_deck_"..tostring(deck_sync_str))
+		local local_id = managers.network and managers.network:session() and managers.network:session():local_peer():id()
+		if Gilza.peers_with_mod[local_id] and Gilza.peers_with_mod[local_id].used_deck and Gilza.peers_with_mod[local_id].used_deck ~= "vanilla" then
+			DelayedCalls:Add("Gilza_notify_peer_of_us_using_cutom_deck_on_join_"..tostring(sender), 3, function()
+				if managers.network and managers.network:session() and managers.network:session():local_peer():id() then
+					LuaNetworking:SendToPeer(sender, "Gilza_peer_sync", "Equipped_perk_deck_"..tostring(Gilza.peers_with_mod[managers.network:session():local_peer():id()].used_deck))
+				end
+			end)
 		end
 		if sender == 1 and Network:is_client() then
 			DelayedCalls:Add("Gilza_notify_self_of_host_running_Gilza__delayed", 2, function()

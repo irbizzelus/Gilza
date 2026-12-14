@@ -1181,9 +1181,12 @@ Hooks:OverrideFunction(PlayerDamage, "revive", function (self, silent)
 	end
 	
 	-- new running from death aced
-	if managers.player:has_inactivate_temporary_upgrade("temporary", "dmg_immunity_while_sprinting") then
-		managers.player:activate_temporary_upgrade("temporary", "dmg_immunity_while_sprinting")
-		Gilza.NSI:activated_new_aced_running_from_death()
+	if managers.player:has_category_upgrade("player", "dmg_immunity_while_sprinting") then
+		local buff = managers.player:upgrade_value("player", "dmg_immunity_while_sprinting", 0)
+		if buff > 0 then
+			managers.player.dmg_immunity_while_sprinting = buff
+			Gilza.NSI:activated_new_aced_running_from_death()
+		end
 	end
 	if managers.player:has_category_upgrade("player", "reload_weapons_on_revive") then
 		local pl_state = managers.player:get_current_state()

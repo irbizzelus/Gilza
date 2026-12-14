@@ -424,7 +424,7 @@ Hooks:PostHook(SkillTreeTweakData, "init", "Gilza_SkillTreeTweakData_init_post",
 					"temporary_badass_hitman_kill_armor_regen"
 				}
 				self.specializations[5][3].upgrades = {
-					"akimbo_recoil_index_addend_4",
+					"akimbo_recoil_index_addend_5",
 					"akimbo_extra_ammo_multiplier_2",
 					"temporary_akimbo_pistol_armor_regen_timer_multiplier"
 				}
@@ -809,6 +809,8 @@ Hooks:PostHook(SkillTreeTweakData, "init", "Gilza_SkillTreeTweakData_init_post",
 		self.skills.dance_instructor[1].upgrades = {"pistol_reload_speed_multiplier"}
 		self.skills.dance_instructor[2].upgrades = {"pistol_reloads_primary_offhand"}
 		self.skills.dance_instructor.icon_xy = {0,9}
+		
+		self.skills.akimbo[2].upgrades = {"akimbo_extra_ammo_multiplier_1","akimbo_recoil_index_addend_3","akimbo_recoil_index_addend_4"}
 		
 		self.skills.gun_fighter[1].upgrades = {"pistol_stacked_accuracy_bonus_1"}
 		self.skills.gun_fighter[2].upgrades = {"pistol_stacking_hit_damage_multiplier_1", "pistol_trigger_happpy_rof_increase"}
