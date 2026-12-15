@@ -19,6 +19,7 @@ Hooks:OverrideFunction(BaseInteractionExt, "_get_timer", function (self)
 			local skill = managers.player:upgrade_value("player", "speed_junkie_meter_boost_agility")
 			if skill and type(skill) ~= "number" then
 				local mul = 1 - (skill.interaction - 1) * (counter / 100)
+				mul = math.clamp(mul,0.2,1)
 				multiplier = multiplier * mul
 			end	
 		end

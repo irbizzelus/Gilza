@@ -1170,6 +1170,7 @@ Hooks:OverrideFunction(PlayerDamage, "revive", function (self, silent)
 	-- add some junkie adrenaline after revival to avoid being instantly dead again
 	if managers.player:has_category_upgrade("player", "speed_junkie_meter") then
 		managers.player._Gilza_junkie.adrenaline = (managers.player._Gilza_junkie.adrenaline or 0) + math.random(44,61)
+		managers.player._Gilza_junkie.last_exhaust_end = Application:time()
 	end
 	
 	-- leech CD speed up on reivival of local player
