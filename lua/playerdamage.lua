@@ -636,10 +636,16 @@ Hooks:PostHook(PlayerDamage, "init", "Gilza_post_PlayerDamage_init", function(se
 			if not managers.player:has_activate_temporary_upgrade("temporary", "player_speed_junkie_armor_on_dodge") then
 				if self._unit and alive(self._unit) and self._unit.character_damage then
 					managers.player:activate_temporary_upgrade("temporary", "player_speed_junkie_armor_on_dodge")
-					if self:get_real_armor() > 0 then
-						self:restore_armor(managers.player:temporary_upgrade_value("temporary", "player_speed_junkie_armor_on_dodge", 0))
-					else
-						self:restore_armor(managers.player:temporary_upgrade_value("temporary", "player_speed_junkie_armor_on_dodge", 0) * 3)
+					local skill_regen = managers.player:temporary_upgrade_value("temporary", "player_speed_junkie_armor_on_dodge", 0)
+					if skill_regen > 0 then
+						if Global.game_settings and Global.game_settings.difficulty and Global.game_settings.difficulty == "sm_wish" then
+							skill_regen = skill_regen * 4
+						end
+						if self:get_real_armor() > 0 then
+							self:restore_armor(skill_regen)
+						else
+							self:restore_armor(skill_regen * 3)
+						end
 					end
 					if managers.player:has_category_upgrade("player", "speed_junkie_last_sprint") then
 						local skill = managers.player:upgrade_value("player", "speed_junkie_last_sprint", 0)

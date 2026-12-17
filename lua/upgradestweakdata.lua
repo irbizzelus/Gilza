@@ -1281,6 +1281,7 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 					{
 						reload = 1.4,
 						swap_speed = 2,
+						ap_chance = 0.5,
 						interaction = 1.4
 					}
 				}

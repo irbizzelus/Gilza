@@ -137,6 +137,15 @@ Hooks:OverrideFunction(CopDamage, "damage_bullet", function (self, attack_data)
 			armor_pierce_value = armor_pierce_value + managers.player:upgrade_value("player", "armor_piercing_chance", 0)
 			armor_pierce_value = armor_pierce_value + managers.player:upgrade_value("weapon", "armor_piercing_chance", 0)
 			armor_pierce_value = armor_pierce_value + managers.player:upgrade_value("weapon", "armor_piercing_chance_2", 0)
+			
+			if managers.player:has_category_upgrade("player", "speed_junkie_meter_boost_agility") then
+				local counter = managers.player._Gilza_junkie.adrenaline or 0
+				local skill = managers.player:upgrade_value("player", "speed_junkie_meter_boost_agility")
+				if skill and type(skill) ~= "number" then
+					local mul = skill.ap_chance * (counter / 100)
+					armor_pierce_value = armor_pierce_value + mul
+				end	
+			end
 
 			if attack_data.weapon_unit:base():got_silencer() then
 				armor_pierce_value = armor_pierce_value + managers.player:upgrade_value("weapon", "armor_piercing_chance_silencer", 0)
