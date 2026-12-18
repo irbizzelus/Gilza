@@ -648,6 +648,7 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 		"victor",
 		"awp",
 		"bessy",
+		"perry",
 		-- sub machine guns
 		"tec9",
 		"m1928",
@@ -1798,7 +1799,8 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 				model70 = true,
 				desertfox = true,
 				r93 = true,
-				mosin = true
+				mosin = true,
+				perry = true
 			}
 
 			for id, status in pairs(Sniper_Bolt_heavy) do
@@ -1829,6 +1831,8 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 			self.mosin.stats.recoil = 7
 			self.mosin.stats.spread = 24	
 			self.mosin.stats.reload = 12
+			
+			self.perry.stats.spread = 22
 			
 		end
 		init_bolt_heavy()
@@ -3503,6 +3507,7 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 			siltstone = "right",
 			wa2000 = "right",
 			mosin = "right",
+			perry = "right",
 			model70 = "left",
 			r93 = "right",
 			msr = "left",

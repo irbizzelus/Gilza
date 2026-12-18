@@ -330,7 +330,8 @@ Hooks:PostHook(WeaponFactoryTweakData, "init", "Gilza_weapon_attachments_data", 
 				"wpn_fps_snp_m95",
 				"wpn_fps_snp_scout",
 				"wpn_fps_snp_contender",
-				"wpn_fps_snp_victor"
+				"wpn_fps_snp_victor",
+				"wpn_fps_snp_perry"
 			}
 			-- override all scopes on snipers to have postitive concealment since we remove the default big scope. amount depends on scope's concealment stat
 			for i=1, #snipers do
