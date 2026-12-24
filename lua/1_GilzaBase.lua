@@ -66,7 +66,7 @@ _G.Gilza = {
 		sticky_grenade = 30,
 		wpn_gre_electric = 25,
 		laser_watch = 30,
-		no69 = 33
+		no69 = 38
 	},
 	shotgun_minimal_damage_multipliers = {},
 	current_shotgun_shot_id = 0,

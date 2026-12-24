@@ -1916,7 +1916,7 @@ function PlayerManager:Gilza_update_junkie()
 	if current_state and not current_state:_interacting() then
 		
 		-- if user was typing in chat within last x seconds prevent drop beyond 65. also prevent abusing this for armor regen
-		if (self._Gilza_junkie.last_interacted_with_chat + 2) > Application:time() and (math.floor(damage_ext:_max_armor() * 1000) == math.floor(damage_ext:get_real_armor() * 1000)) then
+		if (self._Gilza_junkie.last_interacted_with_chat + 2) > Application:time() and (math.floor(damage_ext:_max_armor() * 100) == math.floor(damage_ext:get_real_armor() * 100)) then
 			
 			if self._Gilza_junkie.adrenaline < 65 then
 				-- freeze at 65 or bellow
