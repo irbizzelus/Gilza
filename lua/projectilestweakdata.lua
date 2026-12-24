@@ -49,7 +49,7 @@ Hooks:PostHook(BlackMarketTweakData, "_init_projectiles", "Gilza_post_BlackMarke
 	
 	-- custom projectile indexes used by Gilza clients to send throw requests to hosts who also got Gilza installed
 	-- the reason why id's are setup from 127 is because during client->host request sending the client seems to always limit the id to a number between 0 and 128
-	-- i cba to fix that partiular part, so let's just hope that sidetrack don't add a fuck ton of new projectiles in the near future. currently vanilla occupies 80/128 slots
+	-- i cba to fix that partiular part, so let's just hope that sidetrack don't add a fuck ton of new projectiles in the near future. currently vanilla occupies 81/128 slots
 	self._projectiles_index[127] = "launcher_velocity"
 	self._projectiles_index[126] = "launcher_velocity_china"
 	self._projectiles_index[125] = "launcher_velocity_m32"

@@ -283,7 +283,7 @@ Hooks:PostHook(WeaponFactoryTweakData, "init", "Gilza_weapon_attachments_data", 
 			-- solar: was -2, als moved from 1.5x -> 2x
 			self.parts.wpn_fps_upg_o_rx30.stats.zoom = 4
 			self.parts.wpn_fps_upg_o_rx30.stats.concealment = -3
-			-- milspec: was -3, with how awful the sight pic is, could've even been a 0, but its way too big to be a 0, + it has a range finder
+			-- reconnaissance: was -3, with how awful the sight pic is, could've even been a 0, but its way too big to be a 0, + it has a range finder
 			self.parts.wpn_fps_upg_o_spot.stats.concealment = -1
 			
 			-- 3.25x - default at -3
