@@ -99,6 +99,14 @@ end)
 -- adds bipod skill and adjusts new values
 Hooks:OverrideFunction(PlayerBipod, "exit", function (self, state_data, new_state_name)
 	
+	managers.player._pre_bipod_ads_stance = nil
+	
+	local weapon = self._equipped_unit:base()
+	local bipod_part = managers.weapon_factory:get_parts_from_weapon_by_perk("bipod", weapon._parts)
+	if bipod_part and bipod_part[1] then
+		bipod_part[1].unit:base()._requires_postdeploy_checks = nil
+	end
+	
 	if self._state_data.in_steelsight then
 		self:_end_action_steelsight(t)
 	end
@@ -143,11 +151,20 @@ Hooks:OverrideFunction(PlayerBipod, "exit", function (self, state_data, new_stat
 
 	self._state_data.previous_state = "bipod"
 	
-	managers.player._gilza_flag_bipod_redeploy_delay = Application:time() + (1.2 * (1 / managers.player:upgrade_value("player", "bipod_deploy_speed", 1)))
+	local setting_mul = (Gilza.settings.bipod_behaviour == 2 and 0.5) or 1
+	managers.player._gilza_flag_bipod_redeploy_delay = Application:time() + (setting_mul * 1.2 * (1 / managers.player:upgrade_value("player", "bipod_deploy_speed", 1)))
 	return exit_data
 end)
 
 Hooks:OverrideFunction(PlayerBipod, "get_zoom_fov", function (self, stance_data)
+	
+	local stances = tweak_data.player.stances[self._equipped_unit:base():get_stance_id() or nil] or tweak_data.player.stances.default
+	if self._ads_zoom and self._ads_zoom.is_scope_fov_active then
+		stance_data = stances.steelsight
+	else
+		stance_data = stances.standard
+	end
+	
 	local fov = stance_data and stance_data.FOV or 50
 	local fov_multiplier = self._setting_fov_multiplier
 
@@ -158,7 +175,7 @@ Hooks:OverrideFunction(PlayerBipod, "get_zoom_fov", function (self, stance_data)
 		extra_zoom = 1 -- while scopes get default increases
 	end
 
-	if self._state_data.in_steelsight then
+	if self._state_data.in_steelsight and self._ads_zoom and self._ads_zoom.is_scope_fov_active then
 		fov = self._equipped_unit:base():zoom()
 		fov_multiplier = (1 + (fov_multiplier - 1) / 2) * extra_zoom
 	end
@@ -183,7 +200,64 @@ Hooks:OverrideFunction(PlayerBipod, "_check_action_steelsight", function (self, 
 	end
 	
 	if cur_state == "bipod" and not self._state_data.in_steelsight and not self._exiting_bipod_state then
+		self._ads_zoom = {
+			is_scope_fov_active = false
+		}
 		self:_start_action_steelsight(t)
+	end
+	
+	-- ADS zoom controls
+	local should_adjust_zoom = false
+	if managers.player._pre_bipod_ads_stance then
+		should_adjust_zoom = true
+	end
+	
+	if input then
+		if self._setting_hold_to_steelsight then
+			if input.btn_steelsight_release then
+				should_adjust_zoom = true
+				self._steelsight_wanted = false
+			elseif input.btn_steelsight_press then
+				should_adjust_zoom = true
+				self._steelsight_wanted = true
+			elseif input.btn_steelsight_state then
+				self._steelsight_wanted = true
+			end
+		else
+			if input.btn_steelsight_press then
+				should_adjust_zoom = true
+			end
+		end
+	end
+	
+	if cur_state == "bipod" and self._state_data.in_steelsight and not self._exiting_bipod_state then
+		if should_adjust_zoom then
+			local stances = tweak_data.player.stances[self._equipped_unit:base():get_stance_id() or nil] or tweak_data.player.stances.default
+			local head_duration = tweak_data.player.TRANSITION_DURATION
+			local head_duration_multiplier = 1
+			local duration = head_duration + (self._equipped_unit:base():transition_duration() or 0)
+			local duration_multiplier = self._state_data.in_steelsight and 1 / self._equipped_unit:base():enter_steelsight_speed_multiplier() or 1
+			
+			self._ads_zoom.is_scope_fov_active = not self._ads_zoom.is_scope_fov_active
+			
+			local new_fov = self:get_zoom_fov(stances.steelsight) + 0
+			
+			if managers.player._pre_bipod_ads_stance then
+				managers.player._pre_bipod_ads_stance = nil
+			end
+			
+			self._camera_unit:base():clbk_stance_entered(nil, nil, nil, new_fov, nil, nil, duration_multiplier, duration, head_duration_multiplier, head_duration)
+			managers.menu:set_mouse_sensitivity(self._ads_zoom.is_scope_fov_active) -- "fov relative sensitivity"
+			
+		end
+	end
+	
+end)
+
+-- tweak sens for "fov relative sensitivity" setting. this one is needed for second scopes since they dont go through "_check_action_steelsight"
+Hooks:PostHook(PlayerBipod, "_stance_entered", "Gilza_PlayerBipod_post_stance_entered", function(self,unequipped)
+	if self._ads_zoom and self._ads_zoom.is_scope_fov_active ~= nil then
+		managers.menu:set_mouse_sensitivity(self._ads_zoom.is_scope_fov_active)
 	end
 end)
 
@@ -194,7 +268,8 @@ Hooks:OverrideFunction(PlayerBipod, "_update_movement", function (self, t, dt)
 			self:_unmount_bipod()
 			
 			-- if we quit auto-bipod by moving, reduce redeploy delay in half
-			managers.player._gilza_flag_bipod_redeploy_delay = Application:time() + (0.6 * (1 / managers.player:upgrade_value("player", "bipod_deploy_speed", 1)))
+			local setting_mul = (Gilza.settings.bipod_behaviour == 2 and 0.5) or 1
+			managers.player._gilza_flag_bipod_redeploy_delay = Application:time() + (setting_mul * 0.6 * (1 / managers.player:upgrade_value("player", "bipod_deploy_speed", 1)))
 			local current_state = managers.player:get_current_state()
 
 			if current_state then
@@ -221,19 +296,26 @@ end)
 
 -- if we auto deployed while crouched, uncrouch input unmounts
 Hooks:OverrideFunction(PlayerBipod, "_check_action_duck", function (self, t, input)
-	if input and input.btn_duck_press and not self._unit:base():stats_screen_visible() then
+	if input and not self._unit:base():stats_screen_visible() and self._bipod_flag_entry_type == "entry_automatic" and (self._setting_hold_to_duck and input.btn_duck_release or input.btn_duck_press) then
 		
-		if self._bipod_flag_lean_type == "crouched" and self._bipod_flag_entry_type == "entry_automatic" then
-			self:_unmount_bipod()
-			
-			local current_state = managers.player:get_current_state()
-
-			if current_state then
+		self:_unmount_bipod()
+		
+		local current_state = managers.player:get_current_state()
+		
+		if current_state._setting_hold_to_duck and input.btn_duck_release then
+			if current_state._state_data.ducking then
 				current_state:_end_action_ducking(t)
 			end
-			
-			return true
+		else
+			if not current_state._state_data.ducking then
+				current_state:_start_action_ducking(t)
+			elseif current_state._state_data.ducking then
+				current_state:_end_action_ducking(t)
+			end
 		end
+		
+		return true
+		
 	end
 end)
 

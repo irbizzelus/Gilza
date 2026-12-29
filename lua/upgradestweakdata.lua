@@ -528,11 +528,8 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				}
 			}
 			-- new running from death aced
-			self.values.temporary.dmg_immunity_while_sprinting = {
-				{
-					true,
-					6.66
-				}
+			self.values.player.dmg_immunity_while_sprinting = { -- dodge is manualy setup in player manager - its value is irrelevant as long as its > ~160, to allow ICTV to dodge
+				6.66
 			}
 			self.values.player.reload_weapons_on_revive = {true}
 			-- messiah inf bleedout health
@@ -541,7 +538,7 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				999
 			}
 			-- swan song change
-			self.values.temporary.berserker_damage_multiplier = { {1,4}, {1.5,8} }
+			self.values.temporary.berserker_damage_multiplier = { {1,4}, {3,8} }
 			
 			---- BRAWLER
 			self.values.player.melee_shake_reduction = {
@@ -1246,6 +1243,9 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				self.values.player.speed_junkie_meter = {
 					true
 				}
+				self.values.player.speed_junkie_max_dodge = {
+					0.5
+				}
 				self.values.player.pause_armor_recovery_when_moving = {
 					true
 				}
@@ -1255,8 +1255,8 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 				-- add meter based on current meter - the higher current is, less points we get
 				self.values.player.speed_junkie_meter_on_kill = {
 					{
-						5,
-						20
+						3,
+						12
 					}
 				}
 				self.values.temporary.player_speed_junkie_armor_on_dodge = {
@@ -1265,13 +1265,23 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 						1, -- cooldown
 					}
 				}
+				-- heals attach their trigger to the armor regen skill above
+				self.values.player.speed_junkie_last_sprint = {
+					{
+						damage = -0.3,
+						damage_tick_delay = 0.5,
+						post_exhaust_heal = 0.1,
+						post_exhaust_heal_window = 40
+					}
+				}
 				self.values.player.speed_junkie_armor_berserk = {
-					0.25
+					0.2
 				}
 				self.values.player.speed_junkie_meter_boost_agility = {
 					{
 						reload = 1.4,
 						swap_speed = 2,
+						ap_chance = 0.5,
 						interaction = 1.4
 					}
 				}
@@ -1281,7 +1291,7 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 			local function Guardian_updates()
 				---- Guardian deck stuff
 				self.values.player.guardian_movement_penalty = {
-					0.8
+					0.75
 				}
 				self.values.player.guardian_interaction_speed_penalty = {
 					1.5
@@ -1337,9 +1347,9 @@ Hooks:PostHook(UpgradesTweakData, "_init_pd2_values", "Gilza_UpgradesTweakData_i
 					2,
 					2.5
 				}
-				-- for 10 points of armor you get a chance multiplier for ricochet. so for 216 armor with current mul you get 21 x 3 = 63%
+				-- for 10 points of armor you get a chance multiplier for ricochet. so for 216 armor with current mul you get 21 x 2.5 = 52.5%
 				self.values.player.guardian_heavy_armor_ricochet = {
-					3
+					2.5
 				}
 				self.values.player.guardian_activate_area_on_kill = {
 					true
@@ -1635,6 +1645,7 @@ function UpgradesTweakData.mrwi_deck9_options_gilza_update()
 			desc_id = "menu_deck23_9_junkie_desc",
 			upgrades = {
 				"player_speed_junkie_meter",
+				"player_speed_junkie_max_dodge",
 				"player_pause_armor_recovery_when_moving",
 			},
 		},
@@ -2139,11 +2150,11 @@ Hooks:PostHook(UpgradesTweakData, "_player_definitions", "Gilza_skill_definition
 		-- new running from death aced
 		self.definitions.player_temp_dmg_immunity_while_sprinting = {
 			name_id = "menu_player_temp_dmg_immunity_while_sprinting",
-			category = "temporary",
+			category = "feature",
 			upgrade = {
 				value = 1,
 				upgrade = "dmg_immunity_while_sprinting",
-				category = "temporary"
+				category = "player"
 			}
 		}
 		self.definitions.player_reload_weapons_on_revive = {
@@ -2301,6 +2312,16 @@ Hooks:PostHook(UpgradesTweakData, "_player_definitions", "Gilza_skill_definition
 			Rogue_definitions()
 			
 			local function Hitman_definitions()
+				self.definitions.akimbo_recoil_index_addend_5 = {
+					category = "feature",
+					incremental = true,
+					name_id = "menu_akimbo_recoil_index_addend",
+					upgrade = {
+						category = "akimbo",
+						upgrade = "recoil_index_addend",
+						value = 5
+					}
+				}
 				self.definitions.temporary_death_dance_combo_invulnerability = {
 					name_id = "menu_temporary_death_dance_combo_invulnerability",
 					category = "temporary",
@@ -2752,6 +2773,15 @@ Hooks:PostHook(UpgradesTweakData, "_player_definitions", "Gilza_skill_definition
 						category = "player"
 					}
 				}
+				self.definitions.player_speed_junkie_max_dodge = {
+					name_id = "menu_player_speed_junkie_max_dodge",
+					category = "feature",
+					upgrade = {
+						value = 1,
+						upgrade = "speed_junkie_max_dodge",
+						category = "player"
+					}
+				}
 				self.definitions.player_speed_junkie_stamina_on_kill = {
 					name_id = "menu_player_speed_junkie_stamina_on_kill",
 					category = "feature",
@@ -2767,6 +2797,15 @@ Hooks:PostHook(UpgradesTweakData, "_player_definitions", "Gilza_skill_definition
 					upgrade = {
 						value = 1,
 						upgrade = "speed_junkie_meter_on_kill",
+						category = "player"
+					}
+				}
+				self.definitions.player_speed_junkie_last_sprint = {
+					name_id = "menu_player_speed_junkie_last_sprint",
+					category = "feature",
+					upgrade = {
+						value = 1,
+						upgrade = "speed_junkie_last_sprint",
 						category = "player"
 					}
 				}

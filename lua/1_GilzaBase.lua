@@ -27,6 +27,7 @@ _G.Gilza = {
 		melee_toggle_mode_icon_x_pos = 30,
 		melee_toggle_mode_icon_y_pos = 380,
 		single_fire_input_buffering = true,
+		bipod_behaviour = 1,
 		-- VHUD STUFF
 		vhud_compat_new_melee_zerk = false,
 		vhud_compat_new_weapon_zerk = true,
@@ -65,14 +66,24 @@ _G.Gilza = {
 		sticky_grenade = 30,
 		wpn_gre_electric = 25,
 		laser_watch = 30,
+		no69 = 38
 	},
 	shotgun_minimal_damage_multipliers = {},
 	current_shotgun_shot_id = 0,
 	weapon_shot_id = 0,
 	zoomleveloffset = {[1] = 0, [2] = 0},
 	intimidated_enemies = {},
-	customWeaponFactoryIDs = {}
+	customWeaponFactoryIDs = {},
+	peers_with_mod = {}
 }
+
+for i=1,4 do
+	Gilza.peers_with_mod[i] = {
+		has_Gilza = false,
+		used_deck = "vanilla",
+		deck_sync_timer = 0
+	}
+end
 
 -- Add a posthook to beardlib's WeaponModule init to grab factory ids of custom weapons directly from the source,
 -- because they are needed during factory tweak data load. Normaly you can get factory id from normal id only after upgradestweak file is loaded,
@@ -169,17 +180,28 @@ function Gilza:changelog_message()
 		managers.network.account:overlay_activate("url", "https://github.com/irbizzelus/Gilza/releases")
 	end
 	DelayedCalls:Add("Gilza_showchangelogmsg_delayed", 1, function()
-		if not Gilza.settings.version or Gilza.settings.version < 2.82 then
+		if not Gilza.settings.version or Gilza.settings.version < 3.0000 then -- dont forget the zeroes! we are running double digit shit to get 3.12.34 or some shit later
 			local menu_options = {}
 			menu_options[#menu_options+1] ={text = "Check full changelog", data = nil, callback = Gilza_linkchangelog}
 			menu_options[#menu_options+1] = {text = "Cancel", is_cancel_button = true}
-			local message = "2.8.2 Changelog:\n\nThis update includes a few skill updates, most of them being minor, a lot of localization updates, and a couple of fixes. Notable not-so-minor skill updates:\n- Designated marksman now allows to tweak weapon zoom level on the fly in-game using custom keybinds.\n- Overkill aced now allows for all weapons to gain bonuses from shotgun-specific skills while active.\n-Fully Loaded aced now provides bulletstorm effect for 1 second every time an ammo pack is picked up."
+			local message = "3.0 Update changelog:\n(Requires a full game restart after updating.)\n\nPlease check your low detection risk builds after updating! This patch updated concealment stats for most sights/optics in the game. Otherwise this update got a few new fun things:\n- Adeed peer to peer sync between Gilza players to allow for HV rounds and custom perks to sync properly.\n- QOL adjustments for bipod placement and ADS zoom.\n- Updated concealment stats for most sights/optics and sniper rifles.\n- Running from Death skill now uses timer as resource.\n- Major update for the Speed Junkie perk.\n- Medium update for the Guardian perk.\n- Minor update for Brawler perk, and Akimbo and Swan Song skills.\n- Minor update to weapon recoil.\n- Various fixes and localization updates."
 			local menu = QuickMenu:new("Gilza", message, menu_options)
 			menu:Show()
-			Gilza.settings.version = 2.82
+			Gilza.settings.version = 3.0000
 			Gilza.Save()
 		end
 	end)
+end
+
+function Gilza:SendSyncToPeer(id)
+	LuaNetworking:SendToPeer(id, "Gilza_peer_sync", "Hello!")
+	local local_id = managers.network:session():local_peer():id()
+	if Gilza.peers_with_mod[id].has_Gilza and Gilza.peers_with_mod[local_id].used_deck ~= "vanilla" then
+		LuaNetworking:SendToPeer(id, "Gilza_peer_sync", "Equipped_perk_deck_"..tostring(Gilza.peers_with_mod[local_id].used_deck))
+	end
+end
+function Gilza:SendSyncToPeers()
+	LuaNetworking:SendToPeers("Gilza_peer_sync", "Hello!")
 end
 
 dofile(Gilza._path.."lua/2_New_Gilza_Skills_Informer.lua")

@@ -1,5 +1,6 @@
--- spoof high velocity grenades so we dont send incorrect indexes to the host and start throwing hand grenades from our launchers
+-- swap high velocity grenade indexes so that we dont send incorrect ones to a vanilla host, making us throw m67 hand grenades from the launcher
 Hooks:OverrideFunction(BlackMarketTweakData, "get_index_from_projectile_id", function (self, projectile_id)
+	
 	local Gilza_projectiles = {
 		launcher_velocity = "launcher_frag",
 		launcher_velocity_china = "launcher_frag_china",
@@ -8,9 +9,15 @@ Hooks:OverrideFunction(BlackMarketTweakData, "get_index_from_projectile_id", fun
 		underbarrel_velocity_frag = "launcher_m203",
 		underbarrel_velocity_frag_groza = "underbarrel_m203_groza"
 	}
-	
-	if Gilza_projectiles[projectile_id] then
+	if Network:is_client() and Gilza_projectiles[projectile_id] and not Gilza.peers_with_mod[1].has_Gilza then
 		projectile_id = Gilza_projectiles[projectile_id]
+	else
+		-- pretty much vanilla code, but look up all entries in the table by using "pairs", since "ipairs" finds an empty entry between vanilla and gilza entry and breaks the loop
+		for index, entry_name in pairs(self._projectiles_index) do
+			if entry_name == projectile_id then
+				return index
+			end
+		end
 	end
 	
 	-- base game code
@@ -29,16 +36,24 @@ Hooks:PostHook(BlackMarketTweakData, "_init_projectiles", "Gilza_post_BlackMarke
 	
 	-- init new launcher velocity nades
 	self.projectiles.launcher_velocity = deep_clone(self.projectiles.launcher_frag)
-	self.projectiles.launcher_velocity_china = deep_clone(self.projectiles.launcher_frag)
+	self.projectiles.launcher_velocity_china = deep_clone(self.projectiles.launcher_velocity)
 	self.projectiles.launcher_velocity_china.weapon_id = "china"
-	self.projectiles.launcher_velocity_china.unit = "units/pd2_dlc_lupus/weapons/wpn_launcher_frag_grenade_china/wpn_launcher_frag_grenade_china"
-	self.projectiles.launcher_velocity_m32 = deep_clone(self.projectiles.launcher_frag)
+	self.projectiles.launcher_velocity_m32 = deep_clone(self.projectiles.launcher_velocity)
 	self.projectiles.launcher_velocity_m32.weapon_id = "m32"
-	self.projectiles.launcher_velocity_slap = deep_clone(self.projectiles.launcher_frag)
+	self.projectiles.launcher_velocity_slap = deep_clone(self.projectiles.launcher_velocity)
 	self.projectiles.launcher_velocity_slap.weapon_id = "slap"
 	
 	self.projectiles.underbarrel_velocity_frag = deep_clone(self.projectiles.launcher_m203)
 	self.projectiles.underbarrel_velocity_frag_groza = deep_clone(self.projectiles.underbarrel_velocity_frag)
-	self.projectiles.underbarrel_velocity_frag_groza.unit = "units/pd2_dlc_sawp/weapons/wpn_launcher_electric/wpn_underbarrel_m203_groza"
 	self.projectiles.underbarrel_velocity_frag_groza.weapon_id = "groza"
+	
+	-- custom projectile indexes used by Gilza clients to send throw requests to hosts who also got Gilza installed
+	-- the reason why id's are setup from 127 is because during client->host request sending the client seems to always limit the id to a number between 0 and 128
+	-- i cba to fix that partiular part, so let's just hope that sidetrack don't add a fuck ton of new projectiles in the near future. currently vanilla occupies 81/128 slots
+	self._projectiles_index[127] = "launcher_velocity"
+	self._projectiles_index[126] = "launcher_velocity_china"
+	self._projectiles_index[125] = "launcher_velocity_m32"
+	self._projectiles_index[124] = "launcher_velocity_slap"
+	self._projectiles_index[123] = "underbarrel_velocity_frag"
+	self._projectiles_index[122] = "underbarrel_velocity_frag_groza"
 end)

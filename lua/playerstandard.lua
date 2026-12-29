@@ -37,7 +37,8 @@ Hooks:OverrideFunction(PlayerStandard, "_check_change_weapon", function (self, .
 end)
 
 Hooks:PostHook(PlayerStandard, "enter", "Gilza_posthook_PlayerStandard_enter", function(self, state_data, enter_data)
-	managers.player._gilza_flag_bipod_redeploy_delay = Application:time() + (1.2 * (1 / managers.player:upgrade_value("player", "bipod_deploy_speed", 1)))
+	local setting_mul = (Gilza.settings.bipod_behaviour == 2 and 0.5) or 1
+	managers.player._gilza_flag_bipod_redeploy_delay = Application:time() + (setting_mul * 1.2 * (1 / managers.player:upgrade_value("player", "bipod_deploy_speed", 1)))
 end)
 
 Hooks:OverrideFunction(PlayerStandard, "_check_action_deploy_bipod", function (self, t, input, ...)
@@ -696,7 +697,7 @@ Hooks:OverrideFunction(PlayerStandard, "_get_swap_speed_multiplier", function (s
 	multiplier = multiplier * managers.player:upgrade_value("team", "crew_faster_swap", 1)
 
 	if managers.player:has_category_upgrade("player", "speed_junkie_meter_boost_agility") then
-		local counter = managers.player._Gilza_junkie_counter or 0
+		local counter = managers.player._Gilza_junkie.adrenaline or 0
 		local skill = managers.player:upgrade_value("player", "speed_junkie_meter_boost_agility")
 		if skill and type(skill) ~= "number" then
 			local mul = (skill.swap_speed - 1) * (counter / 100) + 1

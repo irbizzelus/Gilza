@@ -198,23 +198,23 @@ end)
 -- new dodge bonuses
 local gilza_orig_pm_skill_dodge_chance = Hooks:GetFunction(PlayerManager, "skill_dodge_chance")
 Hooks:OverrideFunction(PlayerManager, "skill_dodge_chance", function (self, running, crouching, on_zipline, override_armor, detection_risk)
+	-- ex-president
+	if self:has_category_upgrade("player", "static_dodge_chance") then
+		result = self:upgrade_value("player", "static_dodge_chance", 0)
+		return result
+	end
 	local result = gilza_orig_pm_skill_dodge_chance(self, running, crouching, on_zipline, override_armor, detection_risk)
-	if managers.player:has_category_upgrade("player", "speed_junkie_meter") then
-		self._Gilza_junkie_counter = self._Gilza_junkie_counter or 0
-		local max_junkie_dodge = 0.45 -- up to 45% dodge max. probably should make this tweakable from upgradestweaks, but lazyness
+	if self:has_category_upgrade("player", "speed_junkie_meter") then
+		local max_junkie_dodge = self:upgrade_value("player", "speed_junkie_max_dodge", 0.3)
 		if self:has_category_upgrade("player", "copycat_9th_card_identifier") then
 			max_junkie_dodge = 0.3
 		end
-		local junkie_adds_dodge = self._Gilza_junkie_counter / 100 * max_junkie_dodge 
+		local junkie_adds_dodge = self._Gilza_junkie.adrenaline / 100 * max_junkie_dodge 
 		result = result + junkie_adds_dodge
 	end
 	-- new gambler 9th card
-	if managers.player:has_category_upgrade("player", "loose_ammo_add_dodge_amount") then
+	if self:has_category_upgrade("player", "loose_ammo_add_dodge_amount") then
 		result = result + (self._gilza_gambler_new_dodge or 0) 
-	end
-	-- ex-president
-	if managers.player:has_category_upgrade("player", "static_dodge_chance") then
-		result = managers.player:upgrade_value("player", "static_dodge_chance", 0)
 	end
 	-- revitalized
 	local function should_allow_revitalized_dodge()
@@ -241,14 +241,14 @@ Hooks:OverrideFunction(PlayerManager, "skill_dodge_chance", function (self, runn
 	end
 	if should_allow_revitalized_dodge() then
 		local to_add = 0
-		local skill = managers.player:upgrade_value("temporary", "player_dodge_armor_regen", 0)
+		local skill = self:upgrade_value("temporary", "player_dodge_armor_regen", 0)
 		if skill and type(skill) ~= "number" then
 			to_add = skill[1].dodge_gain
 		end
 		result = result + to_add
 	end
 	-- running from death
-	if self:has_activate_temporary_upgrade("temporary", "dmg_immunity_while_sprinting") and self:player_unit():movement():running() then
+	if self:has_category_upgrade("player", "dmg_immunity_while_sprinting") and self:player_unit() and alive(self:player_unit()) and self:player_unit():movement():running() and self.dmg_immunity_while_sprinting and self.dmg_immunity_while_sprinting > 0 then
 		result = result + 2.22
 	end
 	return result
@@ -593,20 +593,20 @@ Hooks:PostHook(PlayerManager, "on_killshot", "Gilza_PlayerManager_post_on_killsh
 				if managers.hud and managers.hud:script(PlayerBase.PLAYER_INFO_HUD_PD2) then
 					local hud = managers.hud:script(PlayerBase.PLAYER_INFO_HUD_PD2)
 					if hud.panel:child("Gilza_speed_junkie_GUI_icon") then
-						self._Gilza_junkie_counter = self._Gilza_junkie_counter or 0
 						local amount_to_add = 1
 						local skill = managers.player:upgrade_value("player", "speed_junkie_meter_on_kill")
 						if skill and type(skill) ~= "number" then
-							amount_to_add = math.lerp(skill[2], skill[1], self._Gilza_junkie_counter * 0.01)
+							amount_to_add = math.lerp(skill[2], skill[1], self._Gilza_junkie.adrenaline * 0.01)
 						end
-						if (self._Gilza_junkie_counter < 90 and (amount_to_add + self._Gilza_junkie_counter) >= 90) or self._Gilza_junkie_counter > 90 then
-							amount_to_add = 89.99 - self._Gilza_junkie_counter
-							self._Gilza_junkie_ticks_since_reached_high_stacks = 0
+						if (self._Gilza_junkie.adrenaline < 90 and (amount_to_add + self._Gilza_junkie.adrenaline) >= 90) or self._Gilza_junkie.adrenaline > 90 then
+							amount_to_add = 89.99 - self._Gilza_junkie.adrenaline
+							self._Gilza_junkie.ticks_at_high_stacks = 0
 						end
-						self._Gilza_junkie_counter = self._Gilza_junkie_counter + amount_to_add
+						self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline + amount_to_add
 						-- 10% chance to enter adrenaline mode on kill if eligible
-						if self._Gilza_junkie_eligible_for_spike and math.random() <= 0.1 then
-							self._Gilza_junkie_adrenaline_spike = true
+						if self._Gilza_junkie.is_eligible_for_spike and math.random() <= 0.1 then
+							self._Gilza_junkie.has_spike = true
+							self._Gilza_junkie.spike_started_at = Application:time()
 							player_unit:sound():play("perkdeck_activate", nil, false)
 						end
 					end
@@ -636,7 +636,7 @@ Hooks:PostHook(PlayerManager, "on_killshot", "Gilza_PlayerManager_post_on_killsh
 					local icon = info_hud.panel:child("Gilza_guardian_GUI_icon")
 					if icon then
 						icon:set_visible(true)
-						icon:set_color(Color(1, 1, 1, 1))
+						icon:set_color(Color(1, 0.06, 0.65, 0.27))
 					end
 					player_unit:sound():play("perkdeck_activate", nil, false)
 				end
@@ -658,23 +658,10 @@ Hooks:PostHook(PlayerManager, "on_killshot", "Gilza_PlayerManager_post_on_killsh
 					local desync_compensation = desync_compensation or 0
 					local skill_range_increase = managers.player:upgrade_value("player", "increased_pickup_area", 1)
 					local pickups = World:find_units_quick("sphere", death_spot, (20 * skill_range_increase) + desync_compensation, managers.slot:get_mask("pickups"))
-					local grenade_tweak = tweak_data.blackmarket.projectiles[managers.blackmarket:equipped_grenade()]
-					local may_find_grenade = not grenade_tweak.base_cooldown and managers.player:has_category_upgrade("player", "regain_throwable_from_ammo")
-					
+
 					if pickups and #pickups >= 1 then
 						for _, pickup in ipairs(pickups) do
-							if pickup:pickup() and pickup:pickup():pickup(player_unit) then
-								if may_find_grenade then
-									local data = managers.player:upgrade_value("player", "regain_throwable_from_ammo", nil)
-
-									if data and not managers.player:got_max_grenades() then
-										managers.player:add_coroutine("regain_throwable_from_ammo", PlayerAction.FullyLoaded, managers.player, data.chance, data.chance_inc)
-									end
-								end
-
-								for id, weapon in pairs(player_unit:inventory():available_selections()) do
-									managers.hud:set_ammo_amount(id, weapon.unit:base():ammo_info())
-								end
+							if pickup:pickup() and pickup:pickup()._ammo_box and pickup:pickup():pickup(player_unit) then
 								return true
 							end
 						end
@@ -683,26 +670,28 @@ Hooks:PostHook(PlayerManager, "on_killshot", "Gilza_PlayerManager_post_on_killsh
 				end
 				local death_spot = Vector3(0,0,0)
 				mvector3.set(death_spot,killed_unit:movement():m_pos())
-				if Network and Network:is_client() then
-					local max_attempts = 0 -- 3 seconds tops
-					local function ammo_loop(death_spot)
-						-- whenever we kill more then 1 enemy unit in one shot, this func will trigger for each dead enemy. if delayedcall name was the same, it would override
-						-- first kill's delayed call with the second kill's delayed call, giving less ammo, so we are adding shot id to the name. on top of that, we add randomised number,
-						-- because grenade launcher's shots fired tracker is more complex. for that case a RNG should help in cases where we get <10-20 kills per explosion. otherwise there would be higher chance for RNG to repeat itself
-						DelayedCalls:Add("Gilza_try_finding_ammo_pickups_with_client_ping_compensation_for_shot_"..tostring(Gilza.weapon_shot_id).."_rng_"..tostring( math.random( math.random(0,55555), math.random(55555,99999) ) ), 0.05, function()
-							if player_unit and alive(player_unit) then
-								max_attempts = max_attempts + 1
-								local ammo_found = find_pickups_at_death_location(death_spot,max_attempts*1.5)
-								if max_attempts < 60 and not ammo_found then
-									ammo_loop(death_spot)
-								end
+				local max_pickups = (self._target_kills_double_drop and self._num_kills % self._target_kills_double_drop == 0) and 2 or 1
+				local max_attempts = 0 -- 3 seconds tops
+				
+				local function ammo_loop(death_spot)
+					-- whenever we kill more than 1 enemy unit in one shot, this func will trigger for each dead enemy. if delayedcall name was the same, it would override
+					-- first kill's delayed call with the second kill's delayed call, giving less ammo, so we are adding shot id to the name. on top of that, we add randomised number,
+					-- because grenade launcher's shots fired tracker is more complex. for that case a RNG should help in cases where we get <10-20 kills per explosion. otherwise there would be higher chance for RNG to repeat itself
+					DelayedCalls:Add("Gilza_try_finding_ammo_pickups_for_killshot_"..tostring(Gilza.weapon_shot_id).."_rng_"..tostring( math.random( math.random(0,55555), math.random(55555,99999) ) ), 0.01, function()
+						if player_unit and alive(player_unit) then
+							max_attempts = max_attempts + 1
+							local ammo_found = find_pickups_at_death_location(death_spot,max_attempts*1.5)
+							if ammo_found then
+								max_pickups = max_pickups - 1
 							end
-						end)
-					end
-					ammo_loop(death_spot)
-				else
-					find_pickups_at_death_location(death_spot)
+							if max_attempts < 300 and (not ammo_found or max_pickups > 0) then
+								ammo_loop(death_spot)
+							end
+						end
+					end)
 				end
+				ammo_loop(death_spot)
+				
 			end
 			
 		end
@@ -868,6 +857,25 @@ Hooks:PostHook(PlayerManager, "_setup", "Gilza_PlayerManager_post_setup", functi
 	self._num_SHOCK_AND_AWE_kills = {[1] = 0,[2] = 0}
 	self._num_SHOCK_AND_AWE_bullets_fired = {[1] = 0,[2] = 0}
 	self._Gilza_menace_kill_tracker = 0 -- murderhobo from stockholm syndrome
+	-- speed junkie. this shouldnt really even need to load unless we made sure we have SJ, but skills seem to load only after PM is loaded so we do this as a safety net
+	if not self._Gilza_junkie then
+		self._Gilza_junkie = {
+			should_update_at = 0,
+			adrenaline = 0,
+			is_exhausted = false,
+			is_exhausted_since = 0,
+			last_sprint_exhaust_hurt = 0,
+			last_exhaust_end = 0,
+			ticks_since_motionless = 0,
+			ticks_in_air = 0,
+			ticks_at_high_stacks = 0,
+			ticks_in_spike_range = 0,
+			has_spike = false,
+			is_eligible_for_spike = false,
+			spike_started_at = 0,
+			last_interacted_with_chat = 0
+		}
+	end
 end)
 
 -- clear stockholm stacks
@@ -931,6 +939,27 @@ end)
 
 -- lethal fall damage resist, code based on messiah skill implementaion
 Hooks:PostHook(PlayerManager, "check_skills", "Gilza_posthook_pm_check_skills", function(self)
+	-- speed junkie
+	if self:has_category_upgrade("player", "speed_junkie_meter") then
+		if not self._Gilza_junkie then
+			self._Gilza_junkie = {
+				should_update_at = 0,
+				adrenaline = 0,
+				is_exhausted = false,
+				is_exhausted_since = 0,
+				last_sprint_exhaust_hurt = 0,
+				last_exhaust_end = 0,
+				ticks_since_motionless = 0,
+				ticks_in_air = 0,
+				ticks_at_high_stacks = 0,
+				ticks_in_spike_range = 0,
+				has_spike = false,
+				is_eligible_for_spike = false,
+				spike_started_at = 0,
+				last_interacted_with_chat = 0
+			}
+		end
+	end
 	-- charge based fall_damage_immunity
 	if self:has_category_upgrade("player", "limited_fall_damage_immunity") then
 		self._limited_fall_damage_charges = self:upgrade_value("player", "limited_fall_damage_immunity", 0)
@@ -1850,144 +1879,241 @@ end)
 
 -- speed junkie updater. affects current stack count and UI/sounds. p.s. this shit is a mess and needs a re-write lmao
 local spike_flash_timer = 0
-local junkie_exhausted = false
-function PlayerManager:Gilza_update_junkie_loop()
-	self._Gilza_junkie_counter = self._Gilza_junkie_counter or 0
+function PlayerManager:Gilza_update_junkie()
 	
-	self._Gilza_junkie_ticks_since_stopped_moving = self._Gilza_junkie_ticks_since_stopped_moving or 0
-	self._Gilza_junkie_ticks_moving_in_air = self._Gilza_junkie_ticks_moving_in_air or 0
-	self._Gilza_junkie_ticks_since_reached_high_stacks = self._Gilza_junkie_ticks_since_reached_high_stacks or 0
-	self._Gilza_junkie_ticks_since_entered_adrenaline_spike_range = self._Gilza_junkie_ticks_since_entered_adrenaline_spike_range or 0
-	self._Gilza_junkie_exhausted = self._Gilza_junkie_exhausted or false
+	-- update at a stable "tickrate" of 20 times a second
+	if self._Gilza_junkie and self._Gilza_junkie.should_update_at and Application:time() > self._Gilza_junkie.should_update_at then
+		self._Gilza_junkie.should_update_at = Application:time() + 0.05
+	else
+		return
+	end
 	
-	local info_hud = managers.hud:script(PlayerBase.PLAYER_INFO_HUD_PD2)
-	local icon = info_hud.panel:child("Gilza_speed_junkie_GUI_icon")
+	local info_hud = managers.hud and managers.hud:script(PlayerBase.PLAYER_INFO_HUD_PD2)
+	local icon = info_hud and info_hud.panel:child("Gilza_speed_junkie_GUI_icon")
+	
+	-- HUD visibility and player_unit sanity check
+	if not (self:player_unit() and alive(self:player_unit())) then
+		if info_hud and icon then
+			icon:set_visible(false)
+			if self._Gilza_junkie_counter_GUI and self._Gilza_junkie_counter_GUI.set_visible then
+				self._Gilza_junkie_counter_GUI:set_visible(false)
+			end
+		end
+		return
+	else
+		if info_hud and icon then
+			icon:set_visible(true)
+			if self._Gilza_junkie_counter_GUI and self._Gilza_junkie_counter_GUI.set_visible then
+				self._Gilza_junkie_counter_GUI:set_visible(true)
+			end
+		end
+	end
+	
 	local current_state = self:get_current_state()
+	local current_state_name = self:current_state()
+	local damage_ext = self:player_unit():character_damage()
+	
 	if current_state and not current_state:_interacting() then
-		-- speed and movement state related value updates
-		if managers.player:current_state() == "standard" or managers.player:current_state() == "carry" then
-			if self.local_player and alive(self:local_player()) and self:local_player().movement and self:local_player():movement().current_state and self:local_player():movement():current_state()._get_max_walk_speed then
-				if self:local_player():movement():current_state()._moving and not self:local_player():movement():current_state()._state_data.in_air then
-					-- if moving, update junkie stacks based on movement speed, higher speed = higher gain; low speed = lose stacks
-					local player_speed = self:local_player():movement():current_state():_get_max_walk_speed(managers.player:player_timer():time(),false)
-					local junkie_power_adust_mul = player_speed / 580 -- speed value where you dont loose the meter
-					local junkie_adjustment = -0.75 + (0.75 * junkie_power_adust_mul)
-					self._Gilza_junkie_counter = self._Gilza_junkie_counter + junkie_adjustment
-					-- tracks how many 'ticks' have passed since we stopped moving, a tick for this loop is 1/20 of a second
-					self._Gilza_junkie_ticks_since_stopped_moving = 0
-					self._Gilza_junkie_ticks_moving_in_air = 0
-				elseif self:local_player():movement():current_state()._state_data.in_air then
-					-- if we are in air, mostly from jumping, deplete really slowly
-					self._Gilza_junkie_ticks_moving_in_air = self._Gilza_junkie_ticks_moving_in_air + 1
-					if self._Gilza_junkie_counter > 0 then
-						if self._Gilza_junkie_ticks_moving_in_air >= 20 then
-							-- if a jump takes longer then 1 sec freeze the depletion
-						else
-							self._Gilza_junkie_counter = self._Gilza_junkie_counter - 0.1
-						end
-					end
-				else
-					-- if we dont't move start actively depleting junkie stacks
-					self._Gilza_junkie_ticks_since_stopped_moving = self._Gilza_junkie_ticks_since_stopped_moving + 1
-					if self._Gilza_junkie_counter > 0 then
-						-- first 1 second of not moving counter depletes at a stable rate, later it speeds up
-						if self._Gilza_junkie_ticks_since_stopped_moving <= 20 then
-							self._Gilza_junkie_counter = self._Gilza_junkie_counter - 0.4
-						else
-							self._Gilza_junkie_counter = self._Gilza_junkie_counter - (self._Gilza_junkie_ticks_since_stopped_moving * 0.02)
-						end
-					end
+		
+		-- if user was typing in chat within last x seconds prevent drop beyond 65. also prevent abusing this for armor regen
+		if (self._Gilza_junkie.last_interacted_with_chat + 2) > Application:time() and (math.floor(damage_ext:_max_armor() * 100) == math.floor(damage_ext:get_real_armor() * 100)) then
+			
+			if self._Gilza_junkie.adrenaline < 65 then
+				-- freeze at 65 or bellow
+				if math.abs(65 - self._Gilza_junkie.adrenaline) < 0.4 then
+					self._Gilza_junkie.adrenaline = 65
 				end
+				self._Gilza_junkie.ticks_in_air = 0
+			elseif self._Gilza_junkie.adrenaline > 65 then
+				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline - 0.4
 			end
-		elseif managers.player:current_state() == "arrested" or managers.player:current_state() == "tased" or managers.player:current_state() == "player_turret" or managers.player:current_state() == "driving" or managers.player:current_state() == "bipod" then
+			
+		elseif current_state_name == "standard" or current_state_name == "carry" then -- speed and movement state related updates
+			
+			if alive(self:local_player()) and current_state._get_max_walk_speed then
+				
+				-- if we are in air, mostly from jumping, deplete really slowly for the first second, afterwards freeze
+				if current_state._state_data.in_air then
+					self._Gilza_junkie.ticks_in_air = self._Gilza_junkie.ticks_in_air + 1
+					if self._Gilza_junkie.adrenaline > 0 then
+						if self._Gilza_junkie.ticks_in_air < 20 then
+							self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline - 0.1
+						end
+					end
+					self._Gilza_junkie.ticks_since_motionless = 0
+				else
+					self._Gilza_junkie.ticks_in_air = 0
+				end
+				
+				-- go up or down if we move or dont
+				if current_state._moving and not current_state._state_data.in_air then
+					
+					-- update stacks based on movement speed
+					local player_speed = current_state:_get_max_walk_speed(self:player_timer():time(),false)
+					local junkie_power_adust_mul = player_speed / 565 -- speed value where you dont loose the meter
+					local junkie_adjustment = -0.55 + (0.55 * junkie_power_adust_mul)
+					self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline + junkie_adjustment
+					
+					self._Gilza_junkie.ticks_since_motionless = 0
+				
+				elseif not current_state._moving and not current_state._state_data.in_air then
+					
+					-- if we dont't move start depleting stacks
+					self._Gilza_junkie.ticks_since_motionless = self._Gilza_junkie.ticks_since_motionless + 1
+					if self._Gilza_junkie.adrenaline > 0 then
+						-- first 1 second of not moving deplete at stable rate, later speed up
+						if self._Gilza_junkie.ticks_since_motionless <= 20 then
+							self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline - 0.3
+						else
+							self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline - (self._Gilza_junkie.ticks_since_motionless * 0.015)
+						end
+					end
+					
+				end
+				
+			end
+			
+		elseif current_state_name == "arrested" or current_state_name == "tased" or current_state_name == "player_turret" or current_state_name == "bipod" then
+			
 			-- player states where we loose stucks, but not that quickly
-			if self._Gilza_junkie_counter > 0 then
-				self._Gilza_junkie_counter = self._Gilza_junkie_counter - 0.08
+			if self._Gilza_junkie.adrenaline > 0 then
+				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline - 0.06
 			end
-		elseif managers.player:current_state() == "jerry1" or managers.player:current_state() == "jerry2" then -- parachuting
-			if self._Gilza_junkie_counter < 90 then
-				self._Gilza_junkie_counter = self._Gilza_junkie_counter + 0.4
+			
+		elseif current_state_name == "jerry1" or current_state_name == "jerry2" then -- parachuting
+			
+			if self._Gilza_junkie.adrenaline < 90 then
+				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline + 0.4
 			else
-				self._Gilza_junkie_counter = 90
+				self._Gilza_junkie.adrenaline = 90
 			end
+			
+		elseif current_state_name == "driving" then
+		
+			if math.abs(65 - self._Gilza_junkie.adrenaline) < 0.4 then
+				self._Gilza_junkie.adrenaline = 65
+			elseif self._Gilza_junkie.adrenaline < 65 then
+				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline + 0.4
+			elseif self._Gilza_junkie.adrenaline > 65 then
+				self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline - 0.4
+			end
+			
 		else -- loose stacks, mostly on downs
-			self._Gilza_junkie_counter = 0
+			self._Gilza_junkie.adrenaline = 0
 		end
 		
-		-- this chunk applies exhaust if stacks are high and updates the icon flash animation based on current status
-		if self._Gilza_junkie_counter > 90 and not self._Gilza_junkie_adrenaline_spike then
-			icon:animate(info_hud.flash_icon, 999999)
-			self._Gilza_junkie_ticks_since_reached_high_stacks = self._Gilza_junkie_ticks_since_reached_high_stacks + 1
-			-- if we reach high stacks and maintain them for over 3 seconds, stamina gets drained to 0
-			if self._Gilza_junkie_ticks_since_reached_high_stacks >= 60 then
-				self._Gilza_junkie_counter = self._Gilza_junkie_counter * math.random(550,700)/1000 -- rand value between 0.55 and 0.7
-				if self:get_current_state()._unit and alive(self:get_current_state()._unit) and self:get_current_state()._unit:movement() then
-					self._Gilza_junkie_exhausted = true
-					self:get_current_state()._unit:movement():_change_stamina(-999999)
-				end
-				DelayedCalls:Add("Gilza_remove_junkie_status", 4, function()
-					self._Gilza_junkie_exhausted = false
-				end)
-			end
-		else
-			if self._Gilza_junkie_counter > 70 and not self._Gilza_junkie_eligible_for_spike and not self._Gilza_junkie_adrenaline_spike then
-				self._Gilza_junkie_eligible_for_spike = self._Gilza_junkie_eligible_for_spike or false
-				self._Gilza_junkie_ticks_since_entered_adrenaline_spike_range = self._Gilza_junkie_ticks_since_entered_adrenaline_spike_range + 1
-				if self._Gilza_junkie_ticks_since_entered_adrenaline_spike_range >= 800 then -- 40 seconds total
-					self._Gilza_junkie_eligible_for_spike = true
-				end
-			end
-			if self._Gilza_junkie_adrenaline_spike then
-				icon:animate(info_hud.flash_icon, 999999)
-			else
-				icon:stop()
-			end
-			self._Gilza_junkie_ticks_since_reached_high_stacks = 0
+		-- clear existing exhaustion after x seconds
+		if self._Gilza_junkie.is_exhausted and (self._Gilza_junkie.is_exhausted_since + 4) < Application:time() then
+			self._Gilza_junkie.is_exhausted = false
+			self._Gilza_junkie.is_exhausted_since = 0
+			self._Gilza_junkie.last_exhaust_end = Application:time()
+		elseif self._Gilza_junkie.is_exhausted then
+			current_state._unit:movement():_change_stamina(-999999)
 		end
+		
+		-- apply exhaust if stacks are high for long enough
+		if self._Gilza_junkie.adrenaline > 90 and not self._Gilza_junkie.has_spike then
+			
+			icon:animate(info_hud.flash_icon, 999999)
+			self._Gilza_junkie.ticks_at_high_stacks = self._Gilza_junkie.ticks_at_high_stacks + 1
+			
+			-- if we reach and maintain high stacks for over 4 seconds apply exhaustion and drain stamina
+			if self._Gilza_junkie.ticks_at_high_stacks >= 80 and not self._Gilza_junkie.is_exhausted then
+				
+				local function exhaust_player()
+					self._Gilza_junkie.adrenaline = self._Gilza_junkie.adrenaline * math.random(200,350)/1000 -- rand value between 0.2 and 0.35
+					if current_state._unit and alive(current_state._unit) and current_state._unit:movement() then
+						self._Gilza_junkie.is_exhausted = true
+						self._Gilza_junkie.is_exhausted_since = Application:time()
+						self._Gilza_junkie.last_sprint_exhaust_hurt = 0
+						current_state._unit:movement():_change_stamina(-999999)
+					end
+				end
+				
+				if self:has_category_upgrade("player", "speed_junkie_last_sprint") and self:player_unit():movement():running() then
+					local skill = self:upgrade_value("player", "speed_junkie_last_sprint", 0)
+					local dmg = -0.1
+					local delay = 0.1
+					if skill and type(skill) ~= "number" then
+						dmg = skill.damage
+						delay = skill.damage_tick_delay
+					end
+					if damage_ext:get_real_health() >= 0.02 then
+						if (damage_ext:get_real_health() + dmg) <= 0 and (Application:time() > self._Gilza_junkie.last_sprint_exhaust_hurt) then
+							damage_ext:restore_health((damage_ext:get_real_health() - 0.01) * -1, true) -- prevent player health from going bellow 0
+							exhaust_player()
+						else
+							if Application:time() > self._Gilza_junkie.last_sprint_exhaust_hurt then
+								damage_ext:restore_health(dmg, true)
+								self._Gilza_junkie.last_sprint_exhaust_hurt = Application:time() + delay -- if damage is dealt too frequently the red flash on the screen doesnt happen, which is bad feedback, however this way there's potential for player to avoid taking some damage, which is tbh probably fine
+							end
+						end
+					else
+						exhaust_player()
+					end
+				else
+					exhaust_player()
+				end
+			end
+		
+		elseif self._Gilza_junkie.adrenaline <= 90 or self._Gilza_junkie.has_spike then
+			self._Gilza_junkie.ticks_at_high_stacks = 0
+		end
+			
+		-- spike eligibility
+		if self._Gilza_junkie.adrenaline > 70 and not self._Gilza_junkie.is_eligible_for_spike and not self._Gilza_junkie.has_spike then
+			self._Gilza_junkie.ticks_in_spike_range = self._Gilza_junkie.ticks_in_spike_range + 1
+			if self._Gilza_junkie.ticks_in_spike_range >= 1000 then -- 50 seconds total
+				self._Gilza_junkie.is_eligible_for_spike = true
+			end
+		end
+		
+		-- anims
+		if self._Gilza_junkie_adrenaline_spike then
+			icon:animate(info_hud.flash_icon, 999999)
+		else
+			icon:stop()
+		end
+		
 	end
 	
-	-- avoid going below 0
-	if self._Gilza_junkie_counter < 0 then
-		self._Gilza_junkie_counter = 0
+	-- avoid going below 0 and over 100
+	if self._Gilza_junkie.adrenaline < 0 then
+		self._Gilza_junkie.adrenaline = 0
+	elseif self._Gilza_junkie.adrenaline > 100 then
+		self._Gilza_junkie.adrenaline = 100
 	end
-	-- avoid going over 100
-	if self._Gilza_junkie_counter > 100 then
-		self._Gilza_junkie_counter = 100
-	end
-	-- avoid going away from 999 during a spike
-	if self._Gilza_junkie_adrenaline_spike then
-		self._Gilza_junkie_counter = 999
+	
+	-- no huge boosts in stealth
+	if self._Gilza_junkie.adrenaline >= 25 and managers.groupai and managers.groupai:state():whisper_mode() then
+		self._Gilza_junkie.adrenaline = 25
 	end
 	
 	-- adrenaline spike stuff
-	-- if eligible and it was activated, maintain 999 stacks during the spike
-	if self._Gilza_junkie_eligible_for_spike and self._Gilza_junkie_adrenaline_spike then
-		self._Gilza_junkie_counter = 999
-		self._Gilza_junkie_exhausted = false
-		-- restore max stamina for the spike
-		if self:get_current_state()._unit and alive(self:get_current_state()._unit) and self:get_current_state()._unit:movement() then
-			self:get_current_state()._unit:movement():_change_stamina(999999)
+	if self._Gilza_junkie.has_spike then
+		self._Gilza_junkie.adrenaline = 999 -- always at 999 during a spike
+		self._Gilza_junkie.is_exhausted = false
+		-- maintain max stamina during a spike
+		if current_state._unit and alive(current_state._unit) and current_state._unit:movement() then
+			current_state._unit:movement():_change_stamina(999999)
 		end
-		-- prevent this chunk from looping indefinetely
-		self._Gilza_junkie_eligible_for_spike = false
-		self._Gilza_junkie_ticks_since_entered_adrenaline_spike_range = 0
-		DelayedCalls:Add("Gilza_remove_junkie_spike", 12, function()
-			-- after spike is complete remove eligibility, reset values, and apply harsher version of exhaustion
-			self._Gilza_junkie_ticks_since_entered_adrenaline_spike_range = 0
-			self._Gilza_junkie_adrenaline_spike = false
-			self._Gilza_junkie_counter = math.random(1500,2500)/100
-			self._Gilza_junkie_exhausted = true
-			if self:get_current_state()._unit and alive(self:get_current_state()._unit) and self:get_current_state()._unit:movement() then
-				self:get_current_state()._unit:movement():_change_stamina(-999999)
+		self._Gilza_junkie.is_eligible_for_spike = false
+		self._Gilza_junkie.ticks_in_spike_range = 0
+		
+		-- after spike is complete remove eligibility, reset values, and apply harsher version of exhaustion
+		if self._Gilza_junkie.spike_started_at and (self._Gilza_junkie.spike_started_at + 12) <  Application:time() then
+			self._Gilza_junkie.has_spike = false
+			self._Gilza_junkie.adrenaline = math.random(1200,2400)/100
+			self._Gilza_junkie.is_exhausted = true
+			self._Gilza_junkie.is_exhausted_since = Application:time() - 2
+			if alive(current_state._unit) and current_state._unit:movement() then
+				current_state._unit:movement():_change_stamina(-999999)
 			end
-			DelayedCalls:Add("Gilza_remove_junkie_spike_pt2", 5, function()
-				self._Gilza_junkie_exhausted = false
-			end)
-		end)
+		end
 	end
 	
-	-- color adjustments, UI element goes from white to yelow then to green then to red; blue for the spike
-	if self._Gilza_junkie_adrenaline_spike then -- adrenaline spike
+	-- HUD/GUI adjustments: element goes from white to yelow then to green then to red; blue for the spike
+	if self._Gilza_junkie.has_spike then -- adrenaline spike
 		-- spike will flash from blue to white color to indicate the "FUCKING RUN" feeling
 		spike_flash_timer = spike_flash_timer + 1
 		if spike_flash_timer >= 4 then
@@ -2000,15 +2126,34 @@ function PlayerManager:Gilza_update_junkie_loop()
 			self._Gilza_junkie_counter_GUI:set_color(Color(1, 0.1, 0.4, 0.84))
 			icon:set_color(Color(1, 0.1, 0.4, 0.84))
 		end
-	elseif self._Gilza_junkie_exhausted then -- dark purple if we have the high meter debuff
+	elseif self._Gilza_junkie.is_exhausted then -- dark purple if we have the high meter debuff
 		self._Gilza_junkie_counter_GUI:set_color(Color(1, 0.6, 0, 0.6))
 		icon:set_color(Color(1, 0.6, 0, 0.6))
-	elseif self._Gilza_junkie_counter < 38 then -- white to yellow
-		local color = math.lerp(Color(1, 1, 1, 1), Color(1, 1, 1, 0.4), self._Gilza_junkie_counter / 42)
+	elseif current_state:_interacting() then -- black if we are interacting
+		self._Gilza_junkie_counter_GUI:set_color(Color(0.1, 1, 1, 1))
+		icon:set_color(Color(0.1, 1, 1, 1))
+	elseif self:has_category_upgrade("player", "speed_junkie_last_sprint") and self:player_unit():movement():running() and self._Gilza_junkie.ticks_at_high_stacks >= 80 then -- exhaust flash while sprinting
+		-- flash from red to purple to white to indicate the upcoming exhaust
+		spike_flash_timer = spike_flash_timer + 1
+		if spike_flash_timer <= 1 then
+			self._Gilza_junkie_counter_GUI:set_color(Color(1, 1, 1, 1))
+			icon:set_color(Color(1, 1, 1, 1))
+		elseif spike_flash_timer <= 4 then
+			self._Gilza_junkie_counter_GUI:set_color(Color(1, 1, 0, 0))
+			icon:set_color(Color(1, 1, 0, 0))
+		else
+			self._Gilza_junkie_counter_GUI:set_color(Color(1, 0.6, 0, 0.6))
+			icon:set_color(Color(1, 0.6, 0, 0.6))
+			if spike_flash_timer >= 9 then
+				spike_flash_timer = 0
+			end
+		end
+	elseif self._Gilza_junkie.adrenaline < 38 then -- white to yellow
+		local color = math.lerp(Color(1, 1, 1, 1), Color(1, 1, 1, 0.4), self._Gilza_junkie.adrenaline / 42)
 		self._Gilza_junkie_counter_GUI:set_color(color)
 		icon:set_color(color)
-	elseif self._Gilza_junkie_counter < 90 then -- yellow to green
-		local color = math.lerp(Color(1, 1, 1, 0.4), Color(1, 0, 1, 0), (self._Gilza_junkie_counter - 42) / 54)
+	elseif self._Gilza_junkie.adrenaline < 90 then -- yellow to green
+		local color = math.lerp(Color(1, 1, 1, 0.4), Color(1, 0, 1, 0), (self._Gilza_junkie.adrenaline - 42) / 54)
 		self._Gilza_junkie_counter_GUI:set_color(color)
 		icon:set_color(color)
 	else -- red
@@ -2016,25 +2161,17 @@ function PlayerManager:Gilza_update_junkie_loop()
 		icon:set_color(Color(1, 1, 0, 0))
 	end
 	
-	if not self._Gilza_junkie_adrenaline_spike then
-		spike_flash_timer = 0
-	end
-	
 	-- set text for UI. remove decimal for 0, 100 and 999, cause it looks prettier this way. otherwise only use 1 decimal number
 	local text = "0"
-	if self._Gilza_junkie_counter ~= 100 and self._Gilza_junkie_counter ~= 0 and self._Gilza_junkie_counter ~= 999 then
-		text = string.format("%.1f", self._Gilza_junkie_counter)
+	if self._Gilza_junkie.adrenaline ~= 100 and self._Gilza_junkie.adrenaline ~= 0 and self._Gilza_junkie.adrenaline ~= 999 then
+		text = string.format("%.1f", self._Gilza_junkie.adrenaline)
 	else
-		text = tostring(self._Gilza_junkie_counter)
+		text = tostring(self._Gilza_junkie.adrenaline)
 	end
 	self._Gilza_junkie_counter_GUI:set_text(text)
 	self._Gilza_junkie_counter_GUI:set_outlines_visible(true)
 	self._Gilza_junkie_counter_GUI:show()
 	
-	-- loop
-	DelayedCalls:Add("Gilza_update_junkie_loop", 0.05, function()
-		managers.player:Gilza_update_junkie_loop()
-	end)
 end
 
 -- guardian init
@@ -2072,27 +2209,71 @@ function PlayerManager:Gilza_guardian_recursive_updater()
 			self._gilza_stopped_moving = false
 		end
 		
+		local function get_ricochet_text()
+			if not managers.player:has_category_upgrade("player", "guardian_heavy_armor_ricochet") then
+				return ""
+			end
+			local base_chance_mul = self:upgrade_value("player", "guardian_heavy_armor_ricochet", 0)
+			local remote_pickup_bonus_mul = (self.Gilza_is_guardian_zone_active and self._gilza_guardian_remotepickups.last_total > 0 and self._gilza_guardian_remotepickups.last_total or 0) * 0.2
+			local required_roll = math.floor(managers.player:player_unit():character_damage():_raw_max_armor()) * (base_chance_mul + remote_pickup_bonus_mul) * 0.01
+			required_roll = math.min(required_roll,1)
+			return string.format("%.1f", required_roll*100).."%"
+		end
+		
 		-- if area is active, check how far away player is, and update that info. remove zone is far away for long
 		if area.is_active then
 			-- set vertical axis for both positions to 0 to make this area effectively an endless vertical cylinder instead of a sphere
 			local player_pos = mvector3.copy(player_unit:position())
 			player_pos = Vector3(player_pos.x,player_pos.y,0)
 			local area_pos = Vector3(area.position.x,area.position.y,0)
+			
 			if mvector3.distance(player_pos, area_pos) <= area.radius then
 				area.is_player_inside = true
 				area.last_attended_time = Application:time()
 				
 				icon:set_visible(true)
-				icon:set_color(Color(1, 1, 1, 1))
+				icon:set_color(Color(1, 0.06, 0.65, 0.27))
+				
+				self._Gilza_guardian_counter_GUI:set_text(get_ricochet_text())
+				self._Gilza_guardian_counter_GUI:set_visible(true)
+				self._Gilza_guardian_counter_GUI:set_outlines_visible(true)
+				self._Gilza_guardian_counter_GUI:show()
+				self._Gilza_guardian_counter_GUI:set_color(Color(1, 1, 1, 1))
 			else
 				area.is_player_inside = false
 				
-				icon:set_color(Color(0.2, 1, 1, 1)) -- low ui transperancy while ouside the area, which is still active
+				icon:set_color(Color(0.2, 0.06, 0.65, 0.27)) -- low ui transperancy while ouside the area, which is still active
+				
+				self._Gilza_guardian_counter_GUI:set_text(get_ricochet_text())
+				self._Gilza_guardian_counter_GUI:set_visible(true)
+				self._Gilza_guardian_counter_GUI:set_outlines_visible(false)
+				self._Gilza_guardian_counter_GUI:show()
+				self._Gilza_guardian_counter_GUI:set_color(Color(0.2, 1, 1, 1)) -- low ui transperancy while ouside the area, which is still active
 			end
 			if not area.is_player_inside and (Application:time() - area.last_attended_time) >= 8 then
 				area.is_active = false
+				self._gilza_guardian_remotepickups.last_total = 0
 				
-				icon:set_visible(false)
+				icon:set_color(Color(0.2, 0.73, 0.24, 0))
+				self._Gilza_guardian_counter_GUI:set_text(get_ricochet_text())
+				self._Gilza_guardian_counter_GUI:set_outlines_visible(false)
+				self._Gilza_guardian_counter_GUI:set_visible(true)
+			end
+		else
+			if (Application:time() - area.last_attended_time) >= 16 then
+				icon:set_visible(true)
+				icon:set_color(Color(0.2, 1, 1, 1))
+				self._Gilza_guardian_counter_GUI:set_text(get_ricochet_text())
+				self._Gilza_guardian_counter_GUI:set_outlines_visible(false)
+				self._Gilza_guardian_counter_GUI:set_visible(true)
+				self._Gilza_guardian_counter_GUI:set_color(Color(0.2, 1, 1, 1))
+			else
+				icon:set_visible(true)
+				icon:set_color(Color(0.2, 0.73, 0.24, 0))
+				self._Gilza_guardian_counter_GUI:set_text(get_ricochet_text())
+				self._Gilza_guardian_counter_GUI:set_outlines_visible(false)
+				self._Gilza_guardian_counter_GUI:set_visible(true)
+				self._Gilza_guardian_counter_GUI:set_color(Color(0.2, 1, 1, 1))
 			end
 		end
 		
@@ -2105,7 +2286,7 @@ function PlayerManager:Gilza_guardian_recursive_updater()
 				area.last_attended_time = Application:time()
 				
 				icon:set_visible(true)
-				icon:set_color(Color(1, 1, 1, 1))
+				icon:set_color(Color(1, 0.06, 0.65, 0.27))
 				player_unit:sound():play("perkdeck_activate", nil, false)
 			end
 		end
@@ -2121,8 +2302,6 @@ function PlayerManager:Gilza_guardian_recursive_updater()
 			icon:set_visible(false)
 		end
 	end
-	
-	--log("Area info: Location: "..tostring(area.position).."; Active: "..tostring(area.is_active).."; Radius: "..tostring(area.radius).."; Player inside: "..tostring(area.is_player_inside).."; Last inside at: "..tostring(area.last_attended_time))
 	
 	DelayedCalls:Add("Gilza_guardian_recursive_updater", 0.1, function(self)
 		managers.player:Gilza_guardian_recursive_updater()
@@ -2158,13 +2337,119 @@ function PlayerManager:Gilza_is_guardian_zone_active()
 	return self.Gilza_guardian_area.is_active
 end
 
+-- add 1 ammo box refil to a singular weapon. has to be seprated between guns because bows' pickups exist
+function PlayerManager:Gilza_guardian_remote_ammo_pickup(weapon_index)
+	self._gilza_guardian_remotepickups.amount[weapon_index] = (self._gilza_guardian_remotepickups.amount[weapon_index] or 0) + 1
+end
+
+-- actual ammo refil and new buff
+local CABLE_TIE_GET_CHANCE = 0.2
+local CABLE_TIE_GET_AMOUNT = 1
+function PlayerManager:Gilza_guardian_remote_ammo_refil()
+	
+	if not (self:player_unit() and alive(self:player_unit())) then
+		return
+	end
+	
+	local inventory = self:player_unit():inventory()
+	
+	if not self:player_unit():character_damage():dead() and inventory then
+		local available_selections = {}
+		for i, weapon in pairs(inventory:available_selections()) do
+			if inventory:is_equipped(i) then
+				table.insert(available_selections, 1, weapon)
+			else
+				table.insert(available_selections, weapon)
+			end
+		end
+		
+		for _, weapon in ipairs(available_selections) do
+			for i=1, (self._gilza_guardian_remotepickups.amount[weapon.unit:base():selection_index()] or 0) do
+				weapon.unit:base():add_ammo(1)
+			end
+		end
+		
+		for id, weapon in pairs(inventory:available_selections()) do
+			managers.hud:set_ammo_amount(id, weapon.unit:base():ammo_info())
+		end
+		
+		for i=1, self._gilza_guardian_remotepickups.amount.total do
+			
+			local grenade_tweak = tweak_data.blackmarket.projectiles[managers.blackmarket:equipped_grenade()]
+			local may_find_grenade = not grenade_tweak.base_cooldown and managers.player:has_category_upgrade("player", "regain_throwable_from_ammo")
+			
+			if may_find_grenade then
+				local data = managers.player:upgrade_value("player", "regain_throwable_from_ammo", nil)
+
+				if data and not managers.player:got_max_grenades() then
+					managers.player:add_coroutine("regain_throwable_from_ammo", PlayerAction.FullyLoaded, managers.player, data.chance, data.chance_inc)
+				end
+			end
+			
+			local rand = math.random()
+
+			if rand <= CABLE_TIE_GET_CHANCE then
+				self:add_cable_ties(CABLE_TIE_GET_AMOUNT)
+			end
+			
+			-- new fully loaded aced
+			if self:has_category_upgrade("player", "temp_bulletstorm_from_ammo_pick_ups") then
+				local skill_duration = self:upgrade_value("player", "temp_bulletstorm_from_ammo_pick_ups")
+				local time_to_add = self:upgrade_value("player", "temp_bulletstorm_from_ammo_pick_ups")
+				if self:has_active_temporary_property("bullet_storm") then
+					local remained = self:get_property_end_time("bullet_storm") - Application:time()
+					if remained >= skill_duration then
+						time_to_add = 0
+					elseif remained < skill_duration then
+						time_to_add = skill_duration - remained
+					end
+				end
+				if time_to_add > 0 then
+					self:add_to_temporary_property("bullet_storm", time_to_add, 1)
+					Gilza.NSI:updated_bulletstorm(skill_duration)
+				end
+			end
+			
+		end
+		
+		self:player_unit():sound():play(self._pickup_event or "pickup_ammo", nil, true)
+		
+	end
+	
+	-- reset
+	self._gilza_guardian_remotepickups.last_total = self._gilza_guardian_remotepickups.amount.total
+	self._gilza_guardian_remotepickups.refil_at = 0
+	self._gilza_guardian_remotepickups.amount = {total = 0}
+end
+
+-- checks if refil should happen via updater
+function PlayerManager:Gilza_guardian_remote_ammo_should_refil()
+	self._gilza_guardian_remotepickups = self._gilza_guardian_remotepickups or {last_total = 0, refil_at = 0,amount = {total = 0}}
+	if Application:time() > self._gilza_guardian_remotepickups.refil_at and self._gilza_guardian_remotepickups.amount.total > 0 then
+		self:Gilza_guardian_remote_ammo_refil()
+	end
+end
+
+Hooks:PostHook(PlayerManager, "update", "Gilza_post_PlayerManager_update", function(self, t, dt)
+	if self:has_category_upgrade("player", "guardian_auto_ammo_pickup_on_kill") then
+		self:Gilza_guardian_remote_ammo_should_refil()
+	end
+	if self:has_category_upgrade("player", "speed_junkie_meter") then
+		self:Gilza_update_junkie()
+	end
+	if self:has_category_upgrade("player", "dmg_immunity_while_sprinting") and self.dmg_immunity_while_sprinting and self.dmg_immunity_while_sprinting > 0 and self:player_unit() and alive(self:player_unit()) and self:player_unit():movement():running() then
+		self.dmg_immunity_while_sprinting = self.dmg_immunity_while_sprinting - dt -- reduce duration of skill by frame time
+		Gilza.NSI:updated_new_aced_running_from_death(self.dmg_immunity_while_sprinting)
+	end
+end)
+
 -- ui/sound updates + nearby teammates scanner
 function PlayerManager:Gilza_brawler_recursive_updater()
 	
 	if managers.player:has_category_upgrade("player", "damage_resist_teammates_brawler") then
 		self._gilza_brawler_teammates_nearby = self._gilza_brawler_teammates_nearby or 0
 		local player_unit = managers.player:player_unit()
-		local scan_range = 2100
+		local scan_range = 2800
 		
 		if player_unit and alive(player_unit) then
 			local criminals = World:find_units_quick("sphere", player_unit:position(), scan_range, managers.slot:get_mask("criminals"))

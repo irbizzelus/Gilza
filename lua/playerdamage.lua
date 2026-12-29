@@ -157,8 +157,9 @@ Hooks:PreHook(PlayerDamage, "damage_bullet", "Gilza_pre_player_damage_bullet", f
 	
 	-- porcupine "reflect", for the most part code copied from copycat richochet
 	if managers.player:has_category_upgrade("player", "guardian_heavy_armor_ricochet") then
-		local chance_mul = managers.player:upgrade_value("player", "guardian_heavy_armor_ricochet", 0)
-		local required_roll = math.floor(self:_raw_max_armor()) * chance_mul * 0.01
+		local base_chance_mul = managers.player:upgrade_value("player", "guardian_heavy_armor_ricochet", 0)
+		local remote_pickup_bonus_mul = (managers.player.Gilza_is_guardian_zone_active and managers.player._gilza_guardian_remotepickups.last_total > 0 and managers.player._gilza_guardian_remotepickups.last_total or 0) * 0.25
+		local required_roll = math.floor(self:_raw_max_armor()) * (base_chance_mul + remote_pickup_bonus_mul) * 0.01
 		if math.random() <= required_roll then
 			local from = Vector3()
 			local to = Vector3()
@@ -193,16 +194,29 @@ Hooks:PreHook(PlayerDamage, "damage_bullet", "Gilza_pre_player_damage_bullet", f
 				local hit_dmg_ext = nil
 
 				for _, col_ray in ipairs(ray_hits) do
-					hit_dmg_ext = col_ray.unit:character_damage()
+					
+					local hit_unit = col_ray.unit
+					if hit_unit:damage() and hit_unit:in_slot(managers.slot:get_mask("enemy_shield_check")) and managers.player:has_category_upgrade("player", "shield_knock") then
+						hit_unit = hit_unit:parent()
+					end
+					
+					hit_dmg_ext = alive(hit_unit) and hit_unit:character_damage()
 
-					if hit_dmg_ext and hit_dmg_ext.damage_simple then
-						hit_dmg_ext:damage_simple({
-							variant = "bullet",
-							damage = attack_data.damage,
-							attacker_unit = player_unit,
-							pos = col_ray.position,
-							attack_dir = dir
-						})
+					if hit_dmg_ext and hit_dmg_ext.damage_simple_knock then
+						-- if stagger causing richochet lands instantly it makes enemy's upper body animation to glitch out, probably because they are currently shooting
+						-- to avoid this problem as much as possible, richochet has a tiny delay. this also sorta simulates bullet traveling from enemy to player and then back, so its also cool i guess
+						local rng =  math.random( math.random(0,55555), math.random(55555,99999) ) -- since its based on enemy and not player shots, need extra rng to avoid delayed call overlap
+						DelayedCalls:Add("Gilza_guardian_richochet_delay_for_shot_"..tostring(Gilza.weapon_shot_id).."_rng_"..tostring(rng), 0.05, function()
+							local unit_dmg = alive(hit_unit) and hit_unit:character_damage()
+							unit_dmg:damage_simple_knock({
+								variant = "bullet",
+								damage = attack_data.damage,
+								attacker_unit = player_unit,
+								pos = col_ray.position,
+								knock_down = true,
+								attack_dir = dir
+							})
+						end)
 						managers.game_play_central:play_impact_flesh({
 							col_ray = col_ray
 						})
@@ -565,12 +579,12 @@ Hooks:PostHook(PlayerDamage, "init", "Gilza_post_PlayerDamage_init", function(se
 		if managers.player:has_category_upgrade("player", "speed_junkie_meter") then
 			AddDefaultPerkGUI("Gilza_speed_junkie_GUI_icon", true, "guis/dlcs/Gilza/textures/pd2/specialization/junkie_icon")
 			AddDefaultPerkGUITextAddon("_Gilza_junkie_counter_GUI", "Gilza_speed_junkie_GUI_counter")
-			managers.player:Gilza_update_junkie_loop()
 		end
 		
 		-- guardian
 		if managers.player:has_category_upgrade("player", "guardian_area_passive") then
 			AddDefaultPerkGUI("Gilza_guardian_GUI_icon", false, "guis/dlcs/Gilza/textures/pd2/specialization/guardian_icon")
+			AddDefaultPerkGUITextAddon("_Gilza_guardian_counter_GUI", "Gilza_guardian_GUI_counter")
 			managers.player:Gilza_start_guardian_tracking()
 		end
 		
@@ -622,10 +636,28 @@ Hooks:PostHook(PlayerDamage, "init", "Gilza_post_PlayerDamage_init", function(se
 			if not managers.player:has_activate_temporary_upgrade("temporary", "player_speed_junkie_armor_on_dodge") then
 				if self._unit and alive(self._unit) and self._unit.character_damage then
 					managers.player:activate_temporary_upgrade("temporary", "player_speed_junkie_armor_on_dodge")
-					if self:get_real_armor() > 0 then
-						self:restore_armor(managers.player:temporary_upgrade_value("temporary", "player_speed_junkie_armor_on_dodge", 0))
-					else
-						self:restore_armor(managers.player:temporary_upgrade_value("temporary", "player_speed_junkie_armor_on_dodge", 0) * 3)
+					local skill_regen = managers.player:temporary_upgrade_value("temporary", "player_speed_junkie_armor_on_dodge", 0)
+					if skill_regen > 0 then
+						if Global.game_settings and Global.game_settings.difficulty and Global.game_settings.difficulty == "sm_wish" then
+							skill_regen = skill_regen * 4
+						end
+						if self:get_real_armor() > 0 then
+							self:restore_armor(skill_regen)
+						else
+							self:restore_armor(skill_regen * 3)
+						end
+					end
+					if managers.player:has_category_upgrade("player", "speed_junkie_last_sprint") then
+						local skill = managers.player:upgrade_value("player", "speed_junkie_last_sprint", 0)
+						local heal = 0
+						local window = 0
+						if skill and type(skill) ~= "number" then
+							heal = skill.post_exhaust_heal
+							window = skill.post_exhaust_heal_window
+						end
+						if Application:time() < (managers.player._Gilza_junkie.last_exhaust_end + window) then
+							self:restore_health(heal, true)
+						end
 					end
 				end
 			end
@@ -863,9 +895,8 @@ local gilza_orig_update_regenerate_timer = Hooks:GetFunction(PlayerDamage, "_upd
 Hooks:OverrideFunction(PlayerDamage, "_update_regenerate_timer", function (self, t, dt)
 	if managers.player:has_category_upgrade("player", "pause_armor_recovery_when_moving") and managers.player.local_player and alive(managers.player:local_player()) and managers.player:local_player().movement and managers.player:local_player():movement().current_state and managers.player:local_player():movement():current_state()._moving then
 		self:set_regenerate_timer_to_max()
-	else
-		gilza_orig_update_regenerate_timer(self, t, dt)
 	end
+	gilza_orig_update_regenerate_timer(self, t, dt)
 end)
 
 -- 'fix' copycat health invulnerability perk card to work as described - when taking health damage, if new health after damage is <50%, and we had >=50% health, activate invuln
@@ -1144,7 +1175,8 @@ Hooks:OverrideFunction(PlayerDamage, "revive", function (self, silent)
 	
 	-- add some junkie adrenaline after revival to avoid being instantly dead again
 	if managers.player:has_category_upgrade("player", "speed_junkie_meter") then
-		managers.player._Gilza_junkie_counter = (managers.player._Gilza_junkie_counter or 0) + math.random(53,77)
+		managers.player._Gilza_junkie.adrenaline = (managers.player._Gilza_junkie.adrenaline or 0) + math.random(44,61)
+		managers.player._Gilza_junkie.last_exhaust_end = Application:time()
 	end
 	
 	-- leech CD speed up on reivival of local player
@@ -1156,9 +1188,12 @@ Hooks:OverrideFunction(PlayerDamage, "revive", function (self, silent)
 	end
 	
 	-- new running from death aced
-	if managers.player:has_inactivate_temporary_upgrade("temporary", "dmg_immunity_while_sprinting") then
-		managers.player:activate_temporary_upgrade("temporary", "dmg_immunity_while_sprinting")
-		Gilza.NSI:activated_new_aced_running_from_death()
+	if managers.player:has_category_upgrade("player", "dmg_immunity_while_sprinting") then
+		local buff = managers.player:upgrade_value("player", "dmg_immunity_while_sprinting", 0)
+		if buff > 0 then
+			managers.player.dmg_immunity_while_sprinting = buff
+			Gilza.NSI:activated_new_aced_running_from_death()
+		end
 	end
 	if managers.player:has_category_upgrade("player", "reload_weapons_on_revive") then
 		local pl_state = managers.player:get_current_state()

@@ -203,7 +203,7 @@ Hooks:OverrideFunction(WeaponDescription, "_get_skill_stats", function (name, ca
 					end
 					
 					if managers.player:has_category_upgrade("player", "speed_junkie_meter_boost_agility") then
-						local counter = managers.player._Gilza_junkie_counter or 0
+						local counter = managers.player._Gilza_junkie.adrenaline or 0
 						local skill = managers.player:upgrade_value("player", "speed_junkie_meter_boost_agility")
 						if skill and type(skill) ~= "number" then
 							local mul = (skill.reload - 1) * (counter / 100) + 1

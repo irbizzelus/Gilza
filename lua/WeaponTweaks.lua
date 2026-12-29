@@ -648,6 +648,7 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 		"victor",
 		"awp",
 		"bessy",
+		"perry",
 		-- sub machine guns
 		"tec9",
 		"m1928",
@@ -1640,7 +1641,6 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 			for id, status in pairs(Sniper_SA) do
 				if self[id] then
 					self[id].stats.damage = 650
-					self[id].stats.concealment = self[id].stats.concealment - 1
 					if status == "secondary" then
 						self[id].AMMO_PICKUP = {((pickups._650 * 0.9)) * secondary_mul,((pickups._650 * 1.1)) * secondary_mul}
 					else
@@ -1701,7 +1701,6 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 			for id, status in pairs(Sniper_LA) do
 				if self[id] then
 					self[id].stats.damage = 950
-					self[id].stats.concealment = self[id].stats.concealment - 1
 					if status == "secondary" then
 						self[id].AMMO_PICKUP = {((pickups._950 * 0.9)) * secondary_mul,((pickups._950 * 1.1)) * secondary_mul}
 					else
@@ -1725,7 +1724,6 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 			self.winchester1874.stats.spread = 24
 			self.winchester1874.fire_mode_data = {fire_rate = 60/100}
 			self.winchester1874.single = {fire_rate = 60/100}
-			self.winchester1874.stats.concealment = self.winchester1874.stats.concealment + 1 -- since it starts scopeless, dont adjust it
 			
 			self.scout.stats.spread = 19
 			self.scout.fire_mode_data = {fire_rate = 60/70}
@@ -1749,7 +1747,6 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 			for id, status in pairs(Sniper_Bolt) do
 				if self[id] then
 					self[id].stats.damage = 1300
-					self[id].stats.concealment = self[id].stats.concealment - 1
 					if status == "secondary" then
 						self[id].AMMO_PICKUP = {((pickups._1300 * 0.9)) * secondary_mul,((pickups._1300 * 1.1)) * secondary_mul}
 					else
@@ -1802,13 +1799,13 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 				model70 = true,
 				desertfox = true,
 				r93 = true,
-				mosin = true
+				mosin = true,
+				perry = true
 			}
 
 			for id, status in pairs(Sniper_Bolt_heavy) do
 				if self[id] then
 					self[id].stats.damage = 1600
-					self[id].stats.concealment = self[id].stats.concealment - 1
 					self[id].AMMO_PICKUP = {(pickups._1600 * 0.9),(pickups._1600 * 1.1)}
 					self[id].NR_CLIPS_MAX = 4
 					self[id].AMMO_MAX = self[id].CLIP_AMMO_MAX * self[id].NR_CLIPS_MAX
@@ -1834,6 +1831,8 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 			self.mosin.stats.recoil = 7
 			self.mosin.stats.spread = 24	
 			self.mosin.stats.reload = 12
+			
+			self.perry.stats.spread = 22
 			
 		end
 		init_bolt_heavy()
@@ -3508,6 +3507,7 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_new_van
 			siltstone = "right",
 			wa2000 = "right",
 			mosin = "right",
+			perry = "right",
 			model70 = "left",
 			r93 = "right",
 			msr = "left",
@@ -4439,8 +4439,6 @@ Hooks:PostHook(WeaponTweakData, "_init_data_player_weapons", "Gilza_init_custom_
 		end
 		
 		self[id].damage_falloff = G_W_M.damage_dropoff.SNIPERs
-		
-		self[id].stats.concealment = self[id].stats.concealment - 1
 		
 		-- if not primary
 		if self[id].use_data and self[id].use_data.selection_index and self[id].use_data.selection_index == 1 then

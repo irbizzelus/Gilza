@@ -105,13 +105,24 @@ Hooks:OverrideFunction(FPCameraPlayerBase, "recoil_kick", function (self, up, do
 		end
 	end
 	
-	if math.abs(self._recoil_kick.accumulated or 0) < 20 then
+	local function add_kick(mul_2)
 		local v = math.lerp(up, down, math.random())
-		self._recoil_kick.accumulated = (self._recoil_kick.accumulated or 0) + v * mul
+		self._recoil_kick.accumulated = (self._recoil_kick.accumulated or 0) + v * mul * mul_2
+		local h = math.lerp(left, right, math.random())
+		self._recoil_kick.h.accumulated = (self._recoil_kick.h.accumulated or 0) + h * mul * mul_2
 	end
-
-	local h = math.lerp(left, right, math.random())
-	self._recoil_kick.h.accumulated = (self._recoil_kick.h.accumulated or 0) + h * mul
+	
+	-- if recoil gets high enough reduce it somewhat gradually.
+	-- previously, and in vanilla, only after 20 it removed vertical recoil specifically, but now it affects both V and H, and acts less like a cutoff
+	if math.abs(self._recoil_kick.accumulated or 0) <= 16 then
+		add_kick(1)
+	elseif math.abs(self._recoil_kick.accumulated or 0) <= 20 then
+		add_kick(0.8)
+	elseif math.abs(self._recoil_kick.accumulated or 0) <= 25 then
+		add_kick(0.5)
+	else
+		add_kick(0.1)
+	end
 end)
 
 -- adjust camera position when entering the bipod state, since it always forces un-toggleble ADS
